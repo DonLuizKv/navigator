@@ -1,7 +1,12 @@
-# Tauri + SvelteKit + TypeScript
+# Navigator
 
-This template should help get you started developing with Tauri, SvelteKit and TypeScript in Vite.
+Navigator is a file explorer built with Tauri, SvelteKit and TypeScript.
 
-## Recommended IDE Setup
+## Features
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer).
+- File explorer
+- File operations (copy, move, delete, rename)
+- File preview
+- File search
+- File sorting
+- File filtering
