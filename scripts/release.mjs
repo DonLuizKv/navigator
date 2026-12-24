@@ -53,10 +53,15 @@ function run(cmd, args, { capture = false, allowFail = false } = {}) {
 }
 
 function gradle(tasks) {
-  // Los .bat necesitan cmd.exe; las tareas son constantes de este script.
+  // Los .bat necesitan cmd.exe. Se usa la ruta absoluta porque cmd puede no buscar en el
+  // directorio actual (NoDefaultCurrentDirectoryInExePath). Las tareas son constantes.
   const r = isWindows
-    ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'gradlew.bat', ...tasks], { cwd: ROOT, stdio: 'inherit' })
-    : spawnSync('./gradlew', tasks, { cwd: ROOT, stdio: 'inherit' });
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `""${join(ROOT, 'gradlew.bat')}" ${tasks.join(' ')}"`], {
+        cwd: ROOT,
+        stdio: 'inherit',
+        windowsVerbatimArguments: true,
+      })
+    : spawnSync(join(ROOT, 'gradlew'), tasks, { cwd: ROOT, stdio: 'inherit' });
   return r.status === 0;
 }
 
