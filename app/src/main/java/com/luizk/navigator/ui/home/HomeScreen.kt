@@ -62,6 +62,7 @@ fun HomeScreen(
     onOpenPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenBrowser: () -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     val context = LocalContext.current
     val scanState by viewModel.scanState.collectAsStateWithLifecycle()
@@ -156,6 +157,11 @@ fun HomeScreen(
                     Icon(painterResource(R.drawable.ic_folder_open), contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.action_browse))
+                }
+                OutlinedButton(onClick = onOpenTrash, modifier = Modifier.fillMaxWidth()) {
+                    Icon(painterResource(R.drawable.ic_delete), contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_trash))
                 }
             }
 

@@ -15,7 +15,7 @@ y se actualiza sola desde ahí.
 |---|---|---|
 | 1 | Escáner recursivo en segundo plano, cancelable, con progreso; lista por tamaño con ocultos; temas; actualizaciones | ✅ |
 | 2 | Navegador: abrir, buscar, ordenar, selección múltiple, mover, renombrar; avisos en carpetas de apps | ✅ |
-| 3 | Borrado seguro y papelera con restauración | Pendiente |
+| 3 | Borrado seguro: confirmación con rutas y tamaño, papelera con restauración y vaciado | ✅ |
 | 4 | Shizuku para Android/data y Android/obb | Pendiente |
 | 5 | Categorías, archivos grandes, duplicados y desglose del espacio no inspeccionado | Pendiente |
 

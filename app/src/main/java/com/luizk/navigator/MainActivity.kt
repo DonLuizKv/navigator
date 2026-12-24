@@ -31,6 +31,8 @@ import com.luizk.navigator.ui.results.ResultsViewModel
 import com.luizk.navigator.ui.settings.SettingsScreen
 import com.luizk.navigator.ui.settings.SettingsViewModel
 import com.luizk.navigator.ui.theme.NavigatorTheme
+import com.luizk.navigator.ui.trash.TrashScreen
+import com.luizk.navigator.ui.trash.TrashViewModel
 import com.luizk.navigator.ui.theme.isNocheActive
 import com.luizk.navigator.update.UpdateState
 import kotlinx.serialization.Serializable
@@ -40,6 +42,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ResultsRoute
 @Serializable data object SettingsRoute
 @Serializable data class BrowserRoute(val path: String? = null)
+@Serializable data object TrashRoute
 
 class MainActivity : ComponentActivity() {
 
@@ -87,6 +90,13 @@ private fun NavigatorNavHost(container: AppContainer) {
                 onOpenPermissions = { nav.navigate(PermissionsRoute) { launchSingleTop = true } },
                 onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                 onOpenBrowser = { nav.navigate(BrowserRoute()) },
+                onOpenTrash = { nav.navigate(TrashRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<TrashRoute> {
+            TrashScreen(
+                viewModel = viewModel { TrashViewModel(container) },
+                onBack = { nav.popBackStack() },
             )
         }
         composable<BrowserRoute> { entry ->

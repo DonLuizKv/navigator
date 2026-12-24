@@ -10,6 +10,7 @@ import com.luizk.navigator.core.browse.NameSearch
 import com.luizk.navigator.core.browse.SortField
 import com.luizk.navigator.core.browse.SortOrder
 import com.luizk.navigator.core.browse.Sorting
+import com.luizk.navigator.core.fs.DiskUsage
 import com.luizk.navigator.core.fs.EntryType
 import com.luizk.navigator.core.fs.FileOperations
 import com.luizk.navigator.core.fs.FsEntry
@@ -19,6 +20,7 @@ import com.luizk.navigator.core.fs.OpFailure
 import com.luizk.navigator.core.fs.OpFailureReason
 import com.luizk.navigator.core.fs.OpResult
 import com.luizk.navigator.core.fs.Protection
+import com.luizk.navigator.core.fs.Usage
 import com.luizk.navigator.core.scan.ScanNode
 import com.luizk.navigator.core.scan.findDescendant
 import com.luizk.navigator.data.StoragePaths
@@ -40,15 +42,24 @@ import java.io.File
 sealed interface PendingAction {
     data class Rename(val path: String, val newName: String) : PendingAction
     data class Move(val paths: List<String>, val target: String) : PendingAction
+    data class Trash(val paths: List<String>) : PendingAction
 }
 
 sealed interface BrowserDialog {
     data class Rename(val item: BrowserItem, val error: OpFailureReason? = null) : BrowserDialog
     data class Warn(val protections: List<Protection>, val action: PendingAction) : BrowserDialog
+
+    /** Confirmación de borrado: rutas, tamaño total medido y advertencias. [usage] es null mientras se mide. */
+    data class ConfirmTrash(
+        val paths: List<String>,
+        val usage: Usage? = null,
+        val protections: List<Protection> = emptyList(),
+    ) : BrowserDialog
 }
 
 sealed interface BrowserMessage {
     data class Done(val count: Int) : BrowserMessage
+    data class Trashed(val count: Int) : BrowserMessage
     data class Failed(val failures: List<OpFailure>) : BrowserMessage
     data object CannotOpen : BrowserMessage
 }
@@ -155,7 +166,8 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
             }
             result.onSuccess { entries ->
                 val node = container.scan.lastResult.value?.root?.findDescendant(path)
-                raw = entries.map { toItem(it, node) }
+                // La papelera se gestiona en su propia pantalla.
+                raw = entries.filter { it.path != StoragePaths.trashPath }.map { toItem(it, node) }
                 _state.update { it.copy(loading = false, hasScanSizes = node != null) }
                 publish()
             }.onFailure { e ->
@@ -242,10 +254,15 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
         _state.update { it.copy(search = it.search?.copy(running = true)) }
         searchJob = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                NameSearch.search(container.fileSystem, from, query, isRestricted = StoragePaths::isRestricted)
+                NameSearch.search(
+                    container.fileSystem,
+                    from,
+                    query,
+                    isRestricted = { StoragePaths.isRestricted(it) || it == StoragePaths.trashPath },
+                )
             }
             val scanRoot = container.scan.lastResult.value?.root
-            val items = result.matches.map { entry ->
+            val items = result.matches.filter { it.path != StoragePaths.trashPath }.map { entry ->
                 val node = if (entry.type == EntryType.DIRECTORY) scanRoot?.findDescendant(entry.path) else null
                 BrowserItem(entry, if (entry.type == EntryType.DIRECTORY) node?.allocated else entry.allocated, node?.fileCount)
             }
@@ -287,6 +304,41 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
         guard(paths + s.path, PendingAction.Move(paths, s.path))
     }
 
+    // ---------- papelera ----------
+
+    /** Abre la confirmación y mide en segundo plano el tamaño real de lo seleccionado. */
+    fun startTrash() {
+        val selected = _state.value.selectedItems
+        if (selected.isEmpty()) return
+        val paths = selected.map { it.entry.path }
+        _state.update { it.copy(dialog = BrowserDialog.ConfirmTrash(paths)) }
+        viewModelScope.launch {
+            val (usage, protections) = withContext(Dispatchers.IO) {
+                var bytes = 0L
+                var files = 0L
+                var unreadable = 0
+                for (item in selected) {
+                    val u = DiskUsage.measure(container.fileSystem, item.entry)
+                    bytes += u.bytes
+                    files += u.files
+                    unreadable += u.unreadable
+                }
+                Usage(bytes, files, unreadable) to container.protection.classifyAll(paths)
+            }
+            _state.update { s ->
+                val d = s.dialog as? BrowserDialog.ConfirmTrash
+                if (d?.paths == paths) s.copy(dialog = d.copy(usage = usage, protections = protections)) else s
+            }
+        }
+    }
+
+    fun confirmTrash() {
+        val dialog = _state.value.dialog as? BrowserDialog.ConfirmTrash ?: return
+        if (dialog.usage == null) return
+        _state.update { it.copy(dialog = null) }
+        execute(PendingAction.Trash(dialog.paths))
+    }
+
     // ---------- confirmaciones ----------
 
     /** Si alguna ruta pertenece a una app o es una carpeta estándar, pide confirmación. */
@@ -317,6 +369,9 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
                 when (action) {
                     is PendingAction.Rename -> container.fileOps.rename(action.path, action.newName)
                     is PendingAction.Move -> container.fileOps.move(action.paths, action.target)
+                    is PendingAction.Trash -> container.trash.moveToTrash(action.paths).let { r ->
+                        OpResult(r.trashed.map { it.originalPath.orEmpty() to it.id }, r.failures)
+                    }
                 }
             }
             if (result.done.isNotEmpty()) container.scan.markStale()
@@ -327,7 +382,13 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
                     moving = if (action is PendingAction.Move) null else it.moving,
                 )
             }
-            _messages.send(if (result.allOk) BrowserMessage.Done(result.done.size) else BrowserMessage.Failed(result.failures))
+            _messages.send(
+                when {
+                    !result.allOk -> BrowserMessage.Failed(result.failures)
+                    action is PendingAction.Trash -> BrowserMessage.Trashed(result.done.size)
+                    else -> BrowserMessage.Done(result.done.size)
+                },
+            )
             load()
         }
     }

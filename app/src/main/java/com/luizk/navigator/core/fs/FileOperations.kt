@@ -23,6 +23,9 @@ enum class OpFailureReason {
     NOT_FOUND,
     DENIED,
 
+    /** La papelera, una carpeta que la contiene o la raíz del almacenamiento. */
+    PROTECTED,
+
     /** Mover una carpeta con contenido a otro volumen no está soportado. */
     CROSS_VOLUME,
     IO_ERROR,

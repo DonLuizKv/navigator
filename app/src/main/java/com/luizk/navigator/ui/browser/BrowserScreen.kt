@@ -103,6 +103,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, onBack: () -> Unit) {
                         resources.getString(reasonText(first.reason)),
                     )
                 }
+                is BrowserMessage.Trashed -> resources.getQuantityString(R.plurals.browser_trashed, message.count, message.count)
                 BrowserMessage.CannotOpen -> resources.getString(R.string.browser_cannot_open)
             }
             if (text != null) snackbar.showSnackbar(text)
@@ -176,6 +177,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, onBack: () -> Unit) {
     when (val dialog = state.dialog) {
         is BrowserDialog.Rename -> RenameDialog(dialog, viewModel::confirmRename, viewModel::dismissDialog)
         is BrowserDialog.Warn -> WarnDialog(dialog, viewModel::confirmWarning, viewModel::dismissDialog)
+        is BrowserDialog.ConfirmTrash -> ConfirmTrashDialog(dialog, state.root, viewModel::confirmTrash, viewModel::dismissDialog)
         null -> Unit
     }
 }
@@ -291,6 +293,9 @@ private fun SelectionBar(state: BrowserUiState, viewModel: BrowserViewModel) {
             }
             IconButton(onClick = viewModel::startMove) {
                 Icon(painterResource(R.drawable.ic_drive_file_move), stringResource(R.string.browser_move))
+            }
+            IconButton(onClick = viewModel::startTrash) {
+                Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.browser_trash))
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -559,6 +564,75 @@ private fun WarnDialog(dialog: BrowserDialog.Warn, onConfirm: () -> Unit, onDism
     )
 }
 
+@Composable
+private fun ConfirmTrashDialog(
+    dialog: BrowserDialog.ConfirmTrash,
+    root: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
+        title = { Text(pluralStringResource(R.plurals.trash_confirm_title, dialog.paths.size, dialog.paths.size)) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    val usage = dialog.usage
+                    Text(
+                        if (usage == null) {
+                            stringResource(R.string.trash_measuring)
+                        } else {
+                            stringResource(R.string.trash_total, formatBytes(usage.bytes), formatCount(usage.files))
+                        },
+                        style = MaterialTheme.figures,
+                    )
+                    if (usage != null && usage.unreadable > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.trash_unreadable, usage.unreadable, usage.unreadable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                items(dialog.paths) { path ->
+                    Text(
+                        relativePath(path, root),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.MiddleEllipsis,
+                    )
+                }
+                items(dialog.protections) { p ->
+                    Text(
+                        when (p) {
+                            is Protection.AppFolder -> stringResource(R.string.warn_app_folder, p.label, p.packageName)
+                            is Protection.SystemFolder -> stringResource(R.string.warn_system_folder, p.name)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                item {
+                    Text(
+                        stringResource(R.string.trash_confirm_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = dialog.usage != null) {
+                Text(stringResource(R.string.trash_confirm_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
 // ---------- utilidades ----------
 
 private fun relativePath(path: String, root: String): String =
@@ -571,6 +645,7 @@ private fun reasonText(reason: OpFailureReason): Int = when (reason) {
     OpFailureReason.SAME_LOCATION -> R.string.reason_same_location
     OpFailureReason.NOT_FOUND -> R.string.reason_not_found
     OpFailureReason.DENIED -> R.string.reason_denied
+    OpFailureReason.PROTECTED -> R.string.reason_protected
     OpFailureReason.CROSS_VOLUME -> R.string.reason_cross_volume
     OpFailureReason.IO_ERROR -> R.string.reason_io
 }

@@ -129,6 +129,59 @@
     <string name="reason_denied">sin permiso</string>
     <string name="reason_cross_volume">no se pueden mover carpetas entre volúmenes</string>
     <string name="reason_io">error de escritura</string>
+    <string name="browser_trash">Mover a la papelera</string>
+    <plurals name="browser_trashed">
+        <item quantity="one">%1$d elemento en la papelera</item>
+        <item quantity="many">%1$d elementos en la papelera</item>
+        <item quantity="other">%1$d elementos en la papelera</item>
+    </plurals>
+
+    <!-- Papelera -->
+    <string name="action_trash">Papelera</string>
+    <string name="trash_title">Papelera</string>
+    <string name="trash_occupies">Ocupa %1$s</string>
+    <string name="trash_explainer">Lo que mueves aquí sigue ocupando espacio hasta que lo elimines o vacíes la papelera. Toca un elemento para seleccionarlo.</string>
+    <string name="trash_is_empty">La papelera está vacía.</string>
+    <string name="trash_empty_action">Vaciar papelera</string>
+    <string name="trash_empty_title">¿Vaciar la papelera?</string>
+    <string name="trash_restore">Restaurar</string>
+    <string name="trash_delete_forever">Eliminar definitivamente</string>
+    <string name="trash_forever_body">Se borrará para siempre. Esta acción no se puede deshacer.</string>
+    <string name="trash_no_origin">Ruta original desconocida (no se puede restaurar)</string>
+    <string name="trash_deleted_at">Enviado el %1$s</string>
+    <string name="trash_measuring">Midiendo el tamaño…</string>
+    <string name="trash_total">%1$s en %2$s archivos</string>
+    <string name="trash_confirm_body">Se podrá restaurar desde la papelera. El espacio no se libera hasta vaciarla.</string>
+    <string name="trash_confirm_action">Mover a la papelera</string>
+    <string name="trash_failed">%1$d no se pudieron completar: %2$s</string>
+    <string name="trash_reason_occupied">la ruta original ya está ocupada (no se sobrescribe)</string>
+    <string name="trash_reason_no_origin">no se conoce la ruta original</string>
+    <plurals name="trash_confirm_title">
+        <item quantity="one">¿Mover %1$d elemento a la papelera?</item>
+        <item quantity="many">¿Mover %1$d elementos a la papelera?</item>
+        <item quantity="other">¿Mover %1$d elementos a la papelera?</item>
+    </plurals>
+    <plurals name="trash_delete_title">
+        <item quantity="one">¿Eliminar %1$d elemento definitivamente?</item>
+        <item quantity="many">¿Eliminar %1$d elementos definitivamente?</item>
+        <item quantity="other">¿Eliminar %1$d elementos definitivamente?</item>
+    </plurals>
+    <plurals name="trash_unreadable">
+        <item quantity="one">%1$d carpeta no se pudo medir; el total puede ser mayor.</item>
+        <item quantity="many">%1$d carpetas no se pudieron medir; el total puede ser mayor.</item>
+        <item quantity="other">%1$d carpetas no se pudieron medir; el total puede ser mayor.</item>
+    </plurals>
+    <plurals name="trash_restored">
+        <item quantity="one">%1$d elemento restaurado</item>
+        <item quantity="many">%1$d elementos restaurados</item>
+        <item quantity="other">%1$d elementos restaurados</item>
+    </plurals>
+    <plurals name="trash_deleted">
+        <item quantity="one">%1$d elemento eliminado</item>
+        <item quantity="many">%1$d elementos eliminados</item>
+        <item quantity="other">%1$d elementos eliminados</item>
+    </plurals>
+    <string name="reason_protected">es la papelera o la raíz del almacenamiento</string>
 
     <!-- Permisos -->
     <string name="permissions_title">Permisos</string>

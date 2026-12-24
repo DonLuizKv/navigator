@@ -8,6 +8,7 @@ import com.luizk.navigator.core.fs.FileOperations
 import com.luizk.navigator.core.fs.LocalFileSystem
 import com.luizk.navigator.core.fs.PathProtection
 import com.luizk.navigator.core.scan.Scanner
+import com.luizk.navigator.core.trash.TrashManager
 import com.luizk.navigator.data.AndroidLstat
 import com.luizk.navigator.data.FileOpener
 import com.luizk.navigator.data.InstalledAppsResolver
@@ -32,6 +33,12 @@ class AppContainer(context: Context) {
     val installedApps = InstalledAppsResolver(context)
     val protection = PathProtection(StoragePaths.primaryRoot, installedApps::labels)
     val opener = FileOpener(context)
+    val trash = TrashManager(
+        trashRoot = StoragePaths.primaryRoot + "/" + StoragePaths.TRASH_DIR,
+        storageRoot = StoragePaths.primaryRoot,
+        fs = fileSystem,
+        lstat = AndroidLstat,
+    )
     val scan = ScanRepository(
         scope = appScope,
         scanner = Scanner(fileSystem, isRestricted = StoragePaths::isRestricted),
