@@ -52,7 +52,7 @@ import com.luizk.navigator.ui.theme.figures
 import com.luizk.navigator.ui.theme.navColors
 
 @Composable
-fun ResultsScreen(viewModel: ResultsViewModel, onBack: () -> Unit) {
+fun ResultsScreen(viewModel: ResultsViewModel, onBack: () -> Unit, onOpenInBrowser: (String) -> Unit) {
     val path by viewModel.path.collectAsStateWithLifecycle()
     val current = path.lastOrNull()
 
@@ -85,6 +85,13 @@ fun ResultsScreen(viewModel: ResultsViewModel, onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = { if (!viewModel.up()) onBack() }) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    if (current != null && current.problem == null) {
+                        IconButton(onClick = { onOpenInBrowser(current.path) }) {
+                            Icon(painterResource(R.drawable.ic_folder_open), stringResource(R.string.action_open_in_browser))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),

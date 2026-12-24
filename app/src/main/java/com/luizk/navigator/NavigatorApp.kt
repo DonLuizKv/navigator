@@ -4,9 +4,13 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import com.luizk.navigator.core.fs.FileOperations
 import com.luizk.navigator.core.fs.LocalFileSystem
+import com.luizk.navigator.core.fs.PathProtection
 import com.luizk.navigator.core.scan.Scanner
 import com.luizk.navigator.data.AndroidLstat
+import com.luizk.navigator.data.FileOpener
+import com.luizk.navigator.data.InstalledAppsResolver
 import com.luizk.navigator.data.PermissionChecker
 import com.luizk.navigator.data.ScanRepository
 import com.luizk.navigator.data.SettingsRepository
@@ -23,9 +27,14 @@ class AppContainer(context: Context) {
     val settings = SettingsRepository(context)
     val storage = StorageInfoRepository(context)
     val permissions = PermissionChecker(context)
+    val fileSystem = LocalFileSystem(AndroidLstat)
+    val fileOps = FileOperations()
+    val installedApps = InstalledAppsResolver(context)
+    val protection = PathProtection(StoragePaths.primaryRoot, installedApps::labels)
+    val opener = FileOpener(context)
     val scan = ScanRepository(
         scope = appScope,
-        scanner = Scanner(LocalFileSystem(AndroidLstat), isRestricted = StoragePaths::isRestricted),
+        scanner = Scanner(fileSystem, isRestricted = StoragePaths::isRestricted),
         rootPath = { StoragePaths.primaryRoot },
     )
     val updates = UpdateRepository(context, appScope)

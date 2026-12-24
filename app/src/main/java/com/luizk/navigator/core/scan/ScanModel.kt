@@ -52,6 +52,20 @@ class ScanNode(
 
 data class ScanIssue(val path: String, val problem: ScanProblem)
 
+/** Busca el nodo de [path] dentro de este subárbol, o null si no se escaneó. */
+fun ScanNode.findDescendant(path: String): ScanNode? {
+    val base = this.path.replace('\\', '/').trimEnd('/')
+    val target = path.replace('\\', '/').trimEnd('/')
+    if (target == base) return this
+    if (!target.startsWith("$base/")) return null
+    var node = this
+    for (segment in target.substring(base.length + 1).split('/')) {
+        if (segment.isEmpty()) continue
+        node = node.children.firstOrNull { it.name == segment } ?: return null
+    }
+    return node
+}
+
 data class ScanProgress(
     val files: Long,
     val directories: Long,

@@ -39,6 +39,14 @@ class ScanRepository(
 
     private var job: Job? = null
 
+    /** true si se movió o renombró algo después del último escaneo completo. */
+    private val _stale = MutableStateFlow(false)
+    val stale: StateFlow<Boolean> = _stale.asStateFlow()
+
+    fun markStale() {
+        if (_lastResult.value != null) _stale.value = true
+    }
+
     val isRunning: Boolean get() = job?.isActive == true
 
     fun start() {
@@ -48,6 +56,7 @@ class ScanRepository(
             try {
                 val result = scanner.scan(rootPath()) { _state.value = ScanState.Running(it) }
                 _lastResult.value = result
+                _stale.value = false
                 _state.value = ScanState.Done(result)
             } catch (e: CancellationException) {
                 _state.value = ScanState.Cancelled

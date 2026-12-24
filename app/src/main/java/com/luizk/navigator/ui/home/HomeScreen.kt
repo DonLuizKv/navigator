@@ -61,6 +61,7 @@ fun HomeScreen(
     onOpenResults: () -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenBrowser: () -> Unit,
 ) {
     val context = LocalContext.current
     val scanState by viewModel.scanState.collectAsStateWithLifecycle()
@@ -68,6 +69,7 @@ fun HomeScreen(
     val storage by viewModel.storage.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val update by viewModel.updateState.collectAsStateWithLifecycle()
+    val stale by viewModel.stale.collectAsStateWithLifecycle()
 
     LifecycleResumeEffect(scanState is ScanState.Done) {
         viewModel.refresh()
@@ -146,7 +148,16 @@ fun HomeScreen(
                 onScan = { ScanService.start(context) },
                 onCancel = viewModel::cancelScan,
                 onOpenResults = onOpenResults,
+                stale = stale,
             )
+
+            if (permissions.allFiles) {
+                OutlinedButton(onClick = onOpenBrowser, modifier = Modifier.fillMaxWidth()) {
+                    Icon(painterResource(R.drawable.ic_folder_open), contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_browse))
+                }
+            }
 
             val result = lastResult
             if (result != null && storage != null) {
@@ -188,6 +199,7 @@ private fun ScanCard(
     onScan: () -> Unit,
     onCancel: () -> Unit,
     onOpenResults: () -> Unit,
+    stale: Boolean,
 ) {
     SectionCard {
         Text(stringResource(R.string.home_scan_title), style = MaterialTheme.typography.titleLarge)
@@ -249,6 +261,10 @@ private fun ScanCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = secondary,
                     )
+                    if (stale) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(stringResource(R.string.browser_sizes_stale), style = MaterialTheme.typography.bodySmall, color = secondary)
+                    }
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         PrimaryButton(stringResource(R.string.action_view_results), onOpenResults)

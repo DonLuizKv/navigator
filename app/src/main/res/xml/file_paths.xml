@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Todo el almacenamiento compartido principal, solo para abrir archivos en otras apps. -->
+    <external-path
+        name="almacenamiento"
+        path="." />
+</paths>

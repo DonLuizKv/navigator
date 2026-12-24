@@ -19,7 +19,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.luizk.navigator.data.ThemeMode
+import com.luizk.navigator.ui.browser.BrowserScreen
+import com.luizk.navigator.ui.browser.BrowserViewModel
 import com.luizk.navigator.ui.home.HomeScreen
 import com.luizk.navigator.ui.home.HomeViewModel
 import com.luizk.navigator.ui.permissions.PermissionsScreen
@@ -36,6 +39,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object PermissionsRoute
 @Serializable data object ResultsRoute
 @Serializable data object SettingsRoute
+@Serializable data class BrowserRoute(val path: String? = null)
 
 class MainActivity : ComponentActivity() {
 
@@ -82,6 +86,14 @@ private fun NavigatorNavHost(container: AppContainer) {
                 onOpenResults = { nav.navigate(ResultsRoute) { launchSingleTop = true } },
                 onOpenPermissions = { nav.navigate(PermissionsRoute) { launchSingleTop = true } },
                 onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                onOpenBrowser = { nav.navigate(BrowserRoute()) },
+            )
+        }
+        composable<BrowserRoute> { entry ->
+            val route = entry.toRoute<BrowserRoute>()
+            BrowserScreen(
+                viewModel = viewModel { BrowserViewModel(container, route.path) },
+                onBack = { nav.popBackStack() },
             )
         }
         composable<PermissionsRoute> {
@@ -91,6 +103,7 @@ private fun NavigatorNavHost(container: AppContainer) {
             ResultsScreen(
                 viewModel = viewModel { ResultsViewModel(container) },
                 onBack = { nav.popBackStack() },
+                onOpenInBrowser = { path -> nav.navigate(BrowserRoute(path)) },
             )
         }
         composable<SettingsRoute> {

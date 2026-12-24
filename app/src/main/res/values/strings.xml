@@ -69,6 +69,66 @@
     <string name="badge_denied">sin acceso</string>
     <string name="badge_restricted">requiere Shizuku</string>
     <string name="badge_error">error de lectura</string>
+    <string name="action_open_in_browser">Abrir en el explorador</string>
+
+    <!-- Explorador -->
+    <string name="action_browse">Explorar archivos</string>
+    <string name="browser_search">Buscar</string>
+    <string name="browser_search_hint">Buscar en esta carpeta y subcarpetas</string>
+    <string name="browser_search_intro">Escribe parte del nombre. No distingue mayúsculas ni acentos e incluye archivos ocultos.</string>
+    <string name="browser_search_empty">Sin resultados.</string>
+    <plurals name="browser_search_truncated">
+        <item quantity="one">Se muestra el primer resultado. Afina la búsqueda para ver el resto.</item>
+        <item quantity="many">Se muestran los primeros %1$d resultados. Afina la búsqueda para ver el resto.</item>
+        <item quantity="other">Se muestran los primeros %1$d resultados. Afina la búsqueda para ver el resto.</item>
+    </plurals>
+    <string name="browser_sort">Ordenar</string>
+    <string name="sort_size">Tamaño</string>
+    <string name="sort_name">Nombre</string>
+    <string name="sort_date">Fecha de modificación</string>
+    <string name="sort_ascending">ascendente</string>
+    <string name="sort_descending">descendente</string>
+    <string name="browser_show_hidden">Mostrar ocultos</string>
+    <string name="browser_select_all">Seleccionar todo</string>
+    <string name="browser_rename">Renombrar</string>
+    <string name="browser_move">Mover</string>
+    <string name="browser_move_here">Mover aquí</string>
+    <string name="browser_at_least">Al menos %1$s</string>
+    <string name="browser_sizes_missing">El tamaño de las carpetas aparece después de escanear.</string>
+    <string name="browser_sizes_stale">Hubo cambios desde el último escaneo; el tamaño de las carpetas puede no estar al día.</string>
+    <string name="browser_restricted">Esta carpeta está protegida por Android. Se podrá leer con Shizuku en una próxima versión.</string>
+    <string name="browser_denied">Sin permiso para leer esta carpeta.</string>
+    <string name="browser_read_error">No se pudo leer esta carpeta.</string>
+    <string name="browser_cannot_open">Ninguna app instalada puede abrir este archivo.</string>
+    <string name="browser_failed">%1$d no se pudieron completar. %2$s: %3$s</string>
+    <plurals name="browser_selected">
+        <item quantity="one">%1$d seleccionado</item>
+        <item quantity="many">%1$d seleccionados</item>
+        <item quantity="other">%1$d seleccionados</item>
+    </plurals>
+    <plurals name="browser_moving">
+        <item quantity="one">Moviendo %1$d elemento. Abre la carpeta de destino.</item>
+        <item quantity="many">Moviendo %1$d elementos. Abre la carpeta de destino.</item>
+        <item quantity="other">Moviendo %1$d elementos. Abre la carpeta de destino.</item>
+    </plurals>
+    <plurals name="browser_done">
+        <item quantity="one">Listo: %1$d elemento</item>
+        <item quantity="many">Listo: %1$d elementos</item>
+        <item quantity="other">Listo: %1$d elementos</item>
+    </plurals>
+    <string name="warn_title">¿Seguro?</string>
+    <string name="warn_app_folder">Pertenece a la app instalada %1$s (%2$s).</string>
+    <string name="warn_system_folder">«%1$s» es una carpeta estándar de Android.</string>
+    <string name="warn_body">Moverla o renombrarla puede hacer que la app o el sistema pierdan archivos o los vuelvan a crear.</string>
+    <string name="warn_continue">Continuar de todos modos</string>
+    <string name="reason_exists">ya existe un elemento con ese nombre (no se sobrescribe)</string>
+    <string name="reason_invalid_name">nombre no válido</string>
+    <string name="reason_into_itself">no se puede mover una carpeta dentro de sí misma</string>
+    <string name="reason_same_location">ya está en esta carpeta</string>
+    <string name="reason_not_found">ya no existe</string>
+    <string name="reason_denied">sin permiso</string>
+    <string name="reason_cross_volume">no se pueden mover carpetas entre volúmenes</string>
+    <string name="reason_io">error de escritura</string>
 
     <!-- Permisos -->
     <string name="permissions_title">Permisos</string>

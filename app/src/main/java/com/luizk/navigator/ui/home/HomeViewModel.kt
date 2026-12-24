@@ -18,6 +18,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     val scanState: StateFlow<ScanState> = container.scan.state
     val lastResult: StateFlow<ScanResult?> = container.scan.lastResult
     val updateState: StateFlow<UpdateState> = container.updates.state
+    val stale: StateFlow<Boolean> = container.scan.stale
 
     private val _storage = MutableStateFlow<StorageInfo?>(null)
     val storage: StateFlow<StorageInfo?> = _storage.asStateFlow()
