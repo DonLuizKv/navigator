@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brújula de Navigator. Zona segura del icono adaptativo: círculo de 33 dp en el centro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Aro -->
+    <path
+        android:pathData="M54,27a27,27 0,1 1,0 54a27,27 0,1 1,0 -54z"
+        android:strokeWidth="3.5"
+        android:strokeColor="#DCE7F0" />
+    <!-- Marcas cardinales -->
+    <path
+        android:pathData="M54,31.5L54,36.5M76.5,54L71.5,54M54,76.5L54,71.5M31.5,54L36.5,54"
+        android:strokeWidth="2.5"
+        android:strokeColor="#DCE7F0"
+        android:strokeLineCap="round" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="35">
+        <!-- Norte -->
+        <path
+            android:fillColor="#FFD21F"
+            android:pathData="M54,33L60.5,54L47.5,54Z" />
+        <!-- Sur -->
+        <path
+            android:fillColor="#DCE7F0"
+            android:pathData="M54,75L60.5,54L47.5,54Z" />
+    </group>
+    <path
+        android:fillColor="#2C3540"
+        android:pathData="M54,51a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z" />
+</vector>

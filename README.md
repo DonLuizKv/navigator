@@ -1,12 +1,112 @@
 # Navigator
 
-Navigator is a file explorer built with Tauri, SvelteKit and TypeScript.
+App Android personal para descubrir qué ocupa el espacio que el explorador de Samsung
+llama «Otros archivos», y liberarlo con seguridad. No se publica en Play Store: se instala
+desde los [releases de este repositorio](https://github.com/DonLuizKv/navigator/releases)
+y se actualiza sola desde ahí.
 
-## Features
+- Kotlin, Jetpack Compose, Material 3, MVVM, corrutinas y Flow.
+- minSdk 30 (Android 11), targetSdk 37 (Android 17).
+- Sin root. Shizuku es opcional y solo hace falta para `Android/data` y `Android/obb`.
 
-- File explorer
-- File operations (copy, move, delete, rename)
-- File preview
-- File search
-- File sorting
-- File filtering
+## Estado por fases
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 1 | Escáner recursivo en segundo plano, cancelable, con progreso; lista por tamaño con ocultos; temas; actualizaciones | ✅ |
+| 2 | Navegador: abrir, buscar, ordenar, selección múltiple, mover, renombrar | Pendiente |
+| 3 | Borrado seguro y papelera con restauración | Pendiente |
+| 4 | Shizuku para Android/data y Android/obb | Pendiente |
+| 5 | Categorías, archivos grandes, duplicados y desglose del espacio no inspeccionado | Pendiente |
+
+## Estructura
+
+```
+Navigator/
+├─ app/                      App Android (módulo único)
+│  └─ src/main/java/com/luizk/navigator/
+│     ├─ core/               Kotlin puro, probado en JVM: fs/, scan/, update/
+│     ├─ data/               Permisos, almacenamiento, ajustes, repositorio de escaneo
+│     ├─ service/            Servicio en primer plano del escaneo
+│     ├─ update/             Actualización desde GitHub Releases
+│     └─ ui/                 Pantallas Compose y temas Noche / Papel
+├─ scripts/release.mjs       Publicación de versiones
+├─ version.properties        Versión actual (la modifica el script)
+└─ package.json              `pnpm release …`
+```
+
+## Requisitos para compilar
+
+- JDK 17 o superior (probado con JDK 21).
+- Android SDK con `platforms;android-37.2` y build-tools 36 o superior.
+- `local.properties` con `sdk.dir=…` (no se sube al repo).
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+El APK de depuración queda en `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Firma
+
+Los releases se firman con una llave que **no está en el repositorio**:
+
+```
+%USERPROFILE%\.navigator-signing\
+├─ navigator-release.jks
+└─ keystore.properties      storeFile, storePassword, keyAlias, keyPassword
+```
+
+Haz una copia de seguridad de esa carpeta. Android solo instala una actualización si está
+firmada con la misma llave que la versión instalada; si la llave se pierde, habrá que
+desinstalar la app para instalar la siguiente versión.
+
+## Publicar una versión
+
+Requiere Node 20+, pnpm y GitHub CLI con sesión iniciada (`gh auth login`).
+
+```powershell
+pnpm release patch                 # 0.1.0 → 0.1.1
+pnpm release minor                 # 0.1.1 → 0.2.0
+pnpm release major                 # 0.2.0 → 1.0.0
+pnpm release 1.4.0                 # versión exacta
+pnpm release patch --notes-file cambios.md   # notas propias en vez del log de commits
+pnpm release patch --dry-run       # compila y muestra las notas sin publicar nada
+```
+
+El script comprueba que estés en `main` sin cambios pendientes y al día con `origin`,
+sube `VERSION_NAME` y `VERSION_CODE`, ejecuta las pruebas, compila el APK firmado,
+hace commit y tag anotado `vX.Y.Z`, los empuja y crea el release con el APK adjunto
+y su SHA-256. Si la compilación falla, deja `version.properties` como estaba.
+
+## Instalar en el teléfono
+
+1. Abre el último release en el teléfono y descarga `navigator-vX.Y.Z.apk`.
+2. Ábrelo y permite que el navegador o «Mis archivos» instale apps desconocidas.
+   También puedes instalarlo desde el PC: `adb install navigator-vX.Y.Z.apk`.
+3. En Navigator, abre **Revisar permisos** y concede **Acceso a todos los archivos**.
+4. Opcional: **Acceso al uso** (fase 5). Como la app no viene de Play Store, Android puede
+   bloquear el interruptor. Abre *Información de la app → ⋮ → Permitir ajustes
+   restringidos* y vuelve a intentarlo.
+5. Opcional: **Instalar actualizaciones**, para que Navigator instale sus versiones nuevas.
+
+Navigator consulta GitHub al abrirse. Cuando hay una versión nueva aparece un aviso en
+Inicio; en **Ajustes → Actualizaciones** se descarga, se verifica el SHA-256 y se abre el
+instalador del sistema.
+
+## Activar Shizuku (fase 4)
+
+1. Instala Shizuku desde Play Store o desde https://shizuku.rikka.app/download/.
+2. Activa *Opciones de desarrollador* (Ajustes → Acerca del teléfono → Información de
+   software → toca 7 veces «Número de compilación»).
+3. En *Opciones de desarrollador*, activa **Depuración inalámbrica** con el teléfono
+   conectado a una red Wi‑Fi.
+4. Abre Shizuku → **Emparejamiento** y sigue los pasos: abre «Vincular dispositivo con
+   código» en la depuración inalámbrica e introduce el código desde la notificación de
+   Shizuku.
+5. En Shizuku toca **Iniciar**. Tras reiniciar el teléfono hay que volver a iniciarlo.
+
+## Licencias
+
+Fuentes con licencia SIL Open Font License 1.1 (ver `licenses/`): Space Grotesk, Inter,
+Fraunces y Atkinson Hyperlegible Next. Iconos: Material Symbols (Apache 2.0).

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Navigator</string>
+
+    <!-- Acciones -->
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_settings">Ajustes</string>
+    <string name="action_grant">Conceder</string>
+    <string name="action_scan">Escanear</string>
+    <string name="action_rescan">Volver a escanear</string>
+    <string name="action_view_results">Ver resultados</string>
+    <string name="action_review_permissions">Revisar permisos</string>
+    <string name="action_app_info">Información de la app</string>
+    <string name="action_check_updates">Buscar actualizaciones</string>
+    <string name="action_view_on_github">Ver en GitHub</string>
+    <string name="action_view">Ver</string>
+
+    <!-- Escaneo en segundo plano -->
+    <string name="channel_scan">Escaneo de almacenamiento</string>
+    <string name="scan_starting">Preparando escaneo…</string>
+    <string name="scan_notification_title">Escaneando almacenamiento</string>
+    <string name="scan_notification_progress">Archivos: %1$d · %2$s</string>
+
+    <!-- Inicio -->
+    <string name="home_storage_title">Almacenamiento interno</string>
+    <string name="home_storage_used">%1$s usados de %2$s</string>
+    <string name="home_storage_free">%1$s libres</string>
+    <string name="home_permission_missing_title">Falta el acceso a todos los archivos</string>
+    <string name="home_permission_missing_body">Sin este permiso Navigator no puede leer el almacenamiento.</string>
+    <string name="home_scan_title">Escaneo</string>
+    <string name="home_scan_idle">Recorre todo el almacenamiento compartido, incluidos los archivos ocultos, y ordena carpetas y archivos por tamaño. No sigue enlaces simbólicos ni modifica nada.</string>
+    <string name="home_scan_running_counts">%1$s archivos · %2$s carpetas</string>
+    <string name="home_scan_running_bytes">%1$s encontrados</string>
+    <string name="home_scan_elapsed">Tiempo: %1$s</string>
+    <string name="home_scan_done">%1$s en %2$s archivos</string>
+    <string name="home_scan_done_time">Terminado en %1$s</string>
+    <string name="home_scan_cancelled">Escaneo cancelado. Se conserva el resultado anterior, si lo había.</string>
+    <string name="home_scan_failed">El escaneo falló: %1$s</string>
+    <string name="home_coverage_title">Lo que este escaneo no cubre</string>
+    <string name="home_coverage_value">%1$s sin inspeccionar</string>
+    <string name="home_coverage_body">Es el espacio usado menos lo escaneado. Incluye el sistema, las apps instaladas con sus datos privados y las zonas que no se pudieron leer. La fase de análisis lo desglosará con cifras del sistema.</string>
+    <string name="home_coverage_negative">El escaneo midió más de lo que el sistema reporta como usado (por ejemplo, por enlaces físicos contados dos veces). No se muestra una cifra.</string>
+    <string name="home_restricted_zone">%1$s · requiere Shizuku</string>
+    <plurals name="home_denied_count">
+        <item quantity="one">%1$d carpeta sin permiso de lectura</item>
+        <item quantity="many">%1$d carpetas sin permiso de lectura</item>
+        <item quantity="other">%1$d carpetas sin permiso de lectura</item>
+    </plurals>
+    <plurals name="home_error_count">
+        <item quantity="one">%1$d carpeta con error de lectura</item>
+        <item quantity="many">%1$d carpetas con error de lectura</item>
+        <item quantity="other">%1$d carpetas con error de lectura</item>
+    </plurals>
+    <string name="home_update_available">Hay una versión nueva: %1$s</string>
+
+    <!-- Resultados -->
+    <string name="results_root">Almacenamiento</string>
+    <string name="results_empty">Carpeta vacía</string>
+    <string name="results_no_scan">Todavía no hay un escaneo completo.</string>
+    <string name="results_summary">%1$s · %2$s archivos</string>
+    <plurals name="results_file_count">
+        <item quantity="one">%1$s archivo</item>
+        <item quantity="many">%1$s archivos</item>
+        <item quantity="other">%1$s archivos</item>
+    </plurals>
+    <string name="badge_hidden">oculto</string>
+    <string name="badge_symlink">enlace (no se sigue)</string>
+    <string name="badge_denied">sin acceso</string>
+    <string name="badge_restricted">requiere Shizuku</string>
+    <string name="badge_error">error de lectura</string>
+
+    <!-- Permisos -->
+    <string name="permissions_title">Permisos</string>
+    <string name="permissions_intro">Navigator solo lee el almacenamiento. Nunca borra nada sin tu confirmación.</string>
+    <string name="perm_all_files_title">Acceso a todos los archivos</string>
+    <string name="perm_all_files_body">Obligatorio. Permite leer el almacenamiento compartido completo.</string>
+    <string name="perm_usage_title">Acceso al uso</string>
+    <string name="perm_usage_body">Opcional, se usará en la fase de análisis para medir apps, datos y caché.</string>
+    <string name="perm_usage_restricted">Si el interruptor aparece bloqueado, abre Información de la app, toca el menú ⋮ y elige «Permitir ajustes restringidos».</string>
+    <string name="perm_notifications_title">Notificaciones</string>
+    <string name="perm_notifications_body">Opcional. Muestra el progreso del escaneo mientras usas otras apps.</string>
+    <string name="perm_install_title">Instalar actualizaciones</string>
+    <string name="perm_install_body">Opcional. Permite que Navigator instale sus propias versiones nuevas desde GitHub.</string>
+    <string name="perm_granted">Concedido</string>
+    <string name="perm_pending">Pendiente</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Según el teléfono</string>
+    <string name="theme_system_desc">Noche en modo oscuro, Papel en modo claro</string>
+    <string name="theme_noche">Noche</string>
+    <string name="theme_noche_desc">Pizarra, hielo y amarillo</string>
+    <string name="theme_papel">Papel</string>
+    <string name="theme_papel_desc">Arena, tinta y rosa</string>
+    <string name="settings_updates">Actualizaciones</string>
+    <string name="settings_version">Versión instalada: %1$s</string>
+    <string name="update_checking">Consultando GitHub…</string>
+    <string name="update_up_to_date">Tienes la última versión.</string>
+    <string name="update_available">Disponible: %1$s</string>
+    <string name="update_download_install">Descargar e instalar (%1$s)</string>
+    <string name="update_downloading">Descargando… %1$s de %2$s</string>
+    <string name="update_installing">Esperando al instalador del sistema…</string>
+    <string name="update_need_permission">Para instalar, permite que Navigator instale apps desconocidas.</string>
+    <string name="update_release_notes">Cambios</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_about_body">Navigator es una app personal para descubrir qué ocupa el almacenamiento y liberarlo con seguridad. Fuentes con licencia SIL Open Font License: Space Grotesk, Inter, Fraunces y Atkinson Hyperlegible Next.</string>
+</resources>

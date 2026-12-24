@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Solo cubre la ventana antes de que cargue Compose; el tema real está en ui/theme. -->
+    <style name="Theme.Navigator" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <color name="window_background">#FFECE6DC</color>
+    <color name="ic_launcher_background">#FF2C3540</color>
+</resources>
