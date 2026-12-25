@@ -42,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.luizk.navigator.R
 import com.luizk.navigator.container
+import com.luizk.navigator.shizuku.ShizukuManager
+import com.luizk.navigator.shizuku.ShizukuStatus
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luizk.navigator.ui.components.PrimaryButton
 import com.luizk.navigator.ui.components.SectionCard
 import com.luizk.navigator.ui.theme.navColors
@@ -51,9 +55,13 @@ fun PermissionsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val checker = context.container.permissions
     var state by remember { mutableStateOf(checker.current()) }
+    val shizuku = context.container.shizuku
+    val shizukuStatus by shizuku.status.collectAsStateWithLifecycle()
+    val shizukuUid by shizuku.uid.collectAsStateWithLifecycle()
 
     LifecycleResumeEffect(Unit) {
         state = checker.current()
+        shizuku.refresh()
         onPauseOrDispose { }
     }
 
@@ -124,6 +132,14 @@ fun PermissionsScreen(onBack: () -> Unit) {
                 },
             )
 
+            ShizukuCard(
+                status = shizukuStatus,
+                uid = shizukuUid,
+                onRequest = shizuku::requestPermission,
+                onOpenShizuku = { shizuku.launchIntent()?.let { open(it) } },
+                onDownload = { open(Intent(Intent.ACTION_VIEW, ShizukuManager.DOWNLOAD_URL.toUri())) },
+            )
+
             PermissionCard(
                 title = stringResource(R.string.perm_install_title),
                 body = stringResource(R.string.perm_install_body),
@@ -176,6 +192,69 @@ private fun PermissionCard(
                 }
                 extraAction?.let { (label, action) -> TextButton(onClick = action) { Text(label) } }
             }
+        }
+    }
+}
+
+@Composable
+private fun ShizukuCard(
+    status: ShizukuStatus,
+    uid: Int?,
+    onRequest: () -> Unit,
+    onOpenShizuku: () -> Unit,
+    onDownload: () -> Unit,
+) {
+    val ready = status == ShizukuStatus.READY
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.perm_shizuku_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                painterResource(if (ready) R.drawable.ic_check_circle else R.drawable.ic_info),
+                contentDescription = null,
+                tint = if (ready) MaterialTheme.navColors.accentText else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                stringResource(if (ready) R.string.perm_granted else R.string.perm_pending),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.perm_shizuku_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        val detail = when (status) {
+            ShizukuStatus.NOT_INSTALLED -> stringResource(R.string.shizuku_not_installed)
+            ShizukuStatus.NOT_RUNNING -> stringResource(R.string.shizuku_not_running)
+            ShizukuStatus.UNSUPPORTED -> stringResource(R.string.shizuku_unsupported)
+            ShizukuStatus.NO_PERMISSION -> stringResource(R.string.shizuku_no_permission)
+            ShizukuStatus.DENIED -> stringResource(R.string.shizuku_denied)
+            ShizukuStatus.CONNECTING -> stringResource(R.string.shizuku_connecting)
+            ShizukuStatus.READY -> stringResource(
+                R.string.shizuku_ready,
+                when (uid) {
+                    0 -> "root"
+                    2000 -> "ADB"
+                    null -> "?"
+                    else -> "UID $uid"
+                },
+            )
+        }
+        Text(detail, style = MaterialTheme.typography.bodySmall)
+        val action: Pair<Int, () -> Unit>? = when (status) {
+            ShizukuStatus.NOT_INSTALLED -> R.string.shizuku_download to onDownload
+            ShizukuStatus.NOT_RUNNING, ShizukuStatus.DENIED, ShizukuStatus.UNSUPPORTED -> R.string.shizuku_open to onOpenShizuku
+            ShizukuStatus.NO_PERMISSION -> R.string.action_grant to onRequest
+            ShizukuStatus.CONNECTING, ShizukuStatus.READY -> null
+        }
+        action?.let { (label, onClick) ->
+            Spacer(Modifier.height(16.dp))
+            OutlinedButton(onClick = onClick) { Text(stringResource(label)) }
         }
     }
 }

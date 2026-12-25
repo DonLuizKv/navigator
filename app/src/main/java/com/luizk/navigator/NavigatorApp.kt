@@ -7,7 +7,10 @@ import android.content.Context
 import com.luizk.navigator.core.fs.FileOperations
 import com.luizk.navigator.core.fs.LocalFileSystem
 import com.luizk.navigator.core.fs.PathProtection
+import com.luizk.navigator.core.remote.ProtectedZones
+import com.luizk.navigator.core.remote.RoutingFileSystem
 import com.luizk.navigator.core.scan.Scanner
+import com.luizk.navigator.shizuku.ShizukuManager
 import com.luizk.navigator.core.trash.TrashManager
 import com.luizk.navigator.data.AndroidLstat
 import com.luizk.navigator.data.FileOpener
@@ -28,7 +31,17 @@ class AppContainer(context: Context) {
     val settings = SettingsRepository(context)
     val storage = StorageInfoRepository(context)
     val permissions = PermissionChecker(context)
-    val fileSystem = LocalFileSystem(AndroidLstat)
+    val shizuku = ShizukuManager(context)
+    val zones = ProtectedZones { StoragePaths.primaryRoot }
+
+    /** Local, salvo Android/data y Android/obb, que van por Shizuku cuando está conectado. */
+    val fileSystem = RoutingFileSystem(LocalFileSystem(AndroidLstat), shizuku::gateway, zones)
+
+    /** Android/data y Android/obb no se pueden leer sin Shizuku: se marcan, no se cuentan como 0. */
+    fun isRestricted(path: String): Boolean = zones.isZoneRoot(path) && shizuku.gateway() == null
+
+    /** Dentro de Android/data u obb: se puede leer con Shizuku, pero Navigator no modifica nada ahí. */
+    fun isReadOnly(path: String): Boolean = zones.isInside(path)
     val fileOps = FileOperations()
     val installedApps = InstalledAppsResolver(context)
     val protection = PathProtection(StoragePaths.primaryRoot, installedApps::labels)
@@ -41,7 +54,7 @@ class AppContainer(context: Context) {
     )
     val scan = ScanRepository(
         scope = appScope,
-        scanner = Scanner(fileSystem, isRestricted = StoragePaths::isRestricted),
+        scanner = Scanner(fileSystem, isRestricted = ::isRestricted),
         rootPath = { StoragePaths.primaryRoot },
     )
     val updates = UpdateRepository(context, appScope)
@@ -55,6 +68,7 @@ class NavigatorApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.shizuku.start()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(SCAN_CHANNEL, getString(R.string.channel_scan), NotificationManager.IMPORTANCE_LOW),
         )

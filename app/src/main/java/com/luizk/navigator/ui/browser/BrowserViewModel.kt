@@ -62,6 +62,7 @@ sealed interface BrowserMessage {
     data class Trashed(val count: Int) : BrowserMessage
     data class Failed(val failures: List<OpFailure>) : BrowserMessage
     data object CannotOpen : BrowserMessage
+    data object ProtectedFile : BrowserMessage
 }
 
 data class SearchUi(
@@ -78,6 +79,8 @@ data class BrowserUiState(
     val loading: Boolean = true,
     val listingError: ListingFailure? = null,
     val restricted: Boolean = false,
+    /** Android/data u obb: se explora con Shizuku, pero no se modifica. */
+    val readOnly: Boolean = false,
     val sort: SortOrder = SortOrder(),
     val showHidden: Boolean = true,
     val selection: Set<String> = emptySet(),
@@ -128,6 +131,8 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
         when {
             _state.value.selecting -> toggle(item)
             item.isDirectory -> navigate(item.entry.path)
+            item.entry.type == EntryType.FILE && container.isReadOnly(item.entry.path) ->
+                _messages.trySend(BrowserMessage.ProtectedFile)
             item.entry.type == EntryType.FILE -> {
                 if (!container.opener.open(item.entry.path)) _messages.trySend(BrowserMessage.CannotOpen)
             }
@@ -154,9 +159,9 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
     private fun load() {
         val path = _state.value.path
         loadJob?.cancel()
-        _state.update { it.copy(loading = true, listingError = null, restricted = false) }
+        _state.update { it.copy(loading = true, listingError = null, restricted = false, readOnly = container.isReadOnly(path)) }
         loadJob = viewModelScope.launch {
-            if (StoragePaths.isRestricted(path)) {
+            if (container.isRestricted(path)) {
                 raw = emptyList()
                 _state.update { it.copy(loading = false, restricted = true, items = emptyList()) }
                 return@launch
@@ -258,7 +263,7 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
                     container.fileSystem,
                     from,
                     query,
-                    isRestricted = { StoragePaths.isRestricted(it) || it == StoragePaths.trashPath },
+                    isRestricted = { container.isRestricted(it) || it == StoragePaths.trashPath },
                 )
             }
             val scanRoot = container.scan.lastResult.value?.root
@@ -275,6 +280,7 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
     // ---------- renombrar ----------
 
     fun startRename() {
+        if (_state.value.readOnly) return
         val item = _state.value.selectedItems.singleOrNull() ?: return
         _state.update { it.copy(dialog = BrowserDialog.Rename(item)) }
     }
@@ -291,6 +297,7 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
     // ---------- mover ----------
 
     fun startMove() {
+        if (_state.value.readOnly) return
         val paths = _state.value.selection.toList()
         if (paths.isEmpty()) return
         _state.update { it.copy(moving = paths, selection = emptySet()) }
@@ -301,6 +308,7 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
     fun moveHere() {
         val s = _state.value
         val paths = s.moving ?: return
+        if (s.readOnly) return
         guard(paths + s.path, PendingAction.Move(paths, s.path))
     }
 
@@ -308,6 +316,7 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
 
     /** Abre la confirmación y mide en segundo plano el tamaño real de lo seleccionado. */
     fun startTrash() {
+        if (_state.value.readOnly) return
         val selected = _state.value.selectedItems
         if (selected.isEmpty()) return
         val paths = selected.map { it.entry.path }

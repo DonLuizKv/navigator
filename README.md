@@ -16,7 +16,7 @@ y se actualiza sola desde ahí.
 | 1 | Escáner recursivo en segundo plano, cancelable, con progreso; lista por tamaño con ocultos; temas; actualizaciones | ✅ |
 | 2 | Navegador: abrir, buscar, ordenar, selección múltiple, mover, renombrar; avisos en carpetas de apps | ✅ |
 | 3 | Borrado seguro: confirmación con rutas y tamaño, papelera con restauración y vaciado | ✅ |
-| 4 | Shizuku para Android/data y Android/obb | Pendiente |
+| 4 | Shizuku (UserService, solo lectura) para Android/data y Android/obb | ✅ |
 | 5 | Categorías, archivos grandes, duplicados y desglose del espacio no inspeccionado | Pendiente |
 
 ## Estructura
@@ -94,7 +94,7 @@ Navigator consulta GitHub al abrirse. Cuando hay una versión nueva aparece un a
 Inicio; en **Ajustes → Actualizaciones** se descarga, se verifica el SHA-256 y se abre el
 instalador del sistema.
 
-## Activar Shizuku (fase 4)
+## Activar Shizuku
 
 1. Instala Shizuku desde Play Store o desde https://shizuku.rikka.app/download/.
 2. Activa *Opciones de desarrollador* (Ajustes → Acerca del teléfono → Información de
@@ -105,6 +105,11 @@ instalador del sistema.
    código» en la depuración inalámbrica e introduce el código desde la notificación de
    Shizuku.
 5. En Shizuku toca **Iniciar**. Tras reiniciar el teléfono hay que volver a iniciarlo.
+6. En Navigator abre **Revisar permisos → Shizuku → Conceder** y acepta el aviso de Shizuku.
+7. Vuelve a escanear: Android/data y Android/obb se incluyen y se pueden explorar en solo lectura.
+
+Sin Shizuku la app funciona igual; esas dos zonas aparecen como «requiere Shizuku» y su
+espacio queda dentro de lo que el escaneo no cubre.
 
 ## Licencias
 

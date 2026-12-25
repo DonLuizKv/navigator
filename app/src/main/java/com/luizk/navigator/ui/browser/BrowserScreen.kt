@@ -105,6 +105,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, onBack: () -> Unit) {
                 }
                 is BrowserMessage.Trashed -> resources.getQuantityString(R.plurals.browser_trashed, message.count, message.count)
                 BrowserMessage.CannotOpen -> resources.getString(R.string.browser_cannot_open)
+                BrowserMessage.ProtectedFile -> resources.getString(R.string.browser_protected_file)
             }
             if (text != null) snackbar.showSnackbar(text)
         }
@@ -128,7 +129,13 @@ fun BrowserScreen(viewModel: BrowserViewModel, onBack: () -> Unit) {
         },
         bottomBar = {
             state.moving?.let { moving ->
-                MoveBar(moving.size, onCancel = viewModel::cancelMove, onMoveHere = viewModel::moveHere, enabled = !state.busy)
+                MoveBar(
+                    moving.size,
+                    onCancel = viewModel::cancelMove,
+                    onMoveHere = viewModel::moveHere,
+                    enabled = !state.busy,
+                    canMoveHere = !state.readOnly,
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -286,16 +293,18 @@ private fun SelectionBar(state: BrowserUiState, viewModel: BrowserViewModel) {
             IconButton(onClick = viewModel::selectAll) {
                 Icon(painterResource(R.drawable.ic_select_all), stringResource(R.string.browser_select_all))
             }
-            if (state.selection.size == 1) {
+            if (state.selection.size == 1 && !state.readOnly) {
                 IconButton(onClick = viewModel::startRename) {
                     Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.browser_rename))
                 }
             }
-            IconButton(onClick = viewModel::startMove) {
-                Icon(painterResource(R.drawable.ic_drive_file_move), stringResource(R.string.browser_move))
-            }
-            IconButton(onClick = viewModel::startTrash) {
-                Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.browser_trash))
+            if (!state.readOnly) {
+                IconButton(onClick = viewModel::startMove) {
+                    Icon(painterResource(R.drawable.ic_drive_file_move), stringResource(R.string.browser_move))
+                }
+                IconButton(onClick = viewModel::startTrash) {
+                    Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.browser_trash))
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -333,7 +342,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
 }
 
 @Composable
-private fun MoveBar(count: Int, onCancel: () -> Unit, onMoveHere: () -> Unit, enabled: Boolean) {
+private fun MoveBar(count: Int, onCancel: () -> Unit, onMoveHere: () -> Unit, enabled: Boolean, canMoveHere: Boolean) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(
             Modifier
@@ -348,7 +357,7 @@ private fun MoveBar(count: Int, onCancel: () -> Unit, onMoveHere: () -> Unit, en
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onCancel, enabled = enabled) { Text(stringResource(R.string.action_cancel)) }
-                PrimaryButton(stringResource(R.string.browser_move_here), onMoveHere, enabled = enabled)
+                PrimaryButton(stringResource(R.string.browser_move_here), onMoveHere, enabled = enabled && canMoveHere)
             }
         }
     }
@@ -359,6 +368,7 @@ private fun MoveBar(count: Int, onCancel: () -> Unit, onMoveHere: () -> Unit, en
 @Composable
 private fun SizeNotice(state: BrowserUiState) {
     val text = when {
+        state.readOnly && state.search == null -> stringResource(R.string.browser_read_only)
         state.search != null || state.restricted || state.listingError != null -> null
         state.scanStale -> stringResource(R.string.browser_sizes_stale)
         !state.hasScanSizes -> stringResource(R.string.browser_sizes_missing)

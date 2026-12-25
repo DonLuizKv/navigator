@@ -42,6 +42,8 @@
     <string name="home_coverage_body">Es el espacio usado menos lo escaneado. Incluye el sistema, las apps instaladas con sus datos privados y las zonas que no se pudieron leer. La fase de análisis lo desglosará con cifras del sistema.</string>
     <string name="home_coverage_negative">El escaneo midió más de lo que el sistema reporta como usado (por ejemplo, por enlaces físicos contados dos veces). No se muestra una cifra.</string>
     <string name="home_restricted_zone">%1$s · requiere Shizuku</string>
+    <string name="home_restricted_hint">Activa Shizuku en Permisos para incluir estas zonas.</string>
+    <string name="home_restricted_rescan">Shizuku ya está conectado: vuelve a escanear para incluir estas zonas.</string>
     <plurals name="home_denied_count">
         <item quantity="one">%1$d carpeta sin permiso de lectura</item>
         <item quantity="many">%1$d carpetas sin permiso de lectura</item>
@@ -96,7 +98,9 @@
     <string name="browser_at_least">Al menos %1$s</string>
     <string name="browser_sizes_missing">El tamaño de las carpetas aparece después de escanear.</string>
     <string name="browser_sizes_stale">Hubo cambios desde el último escaneo; el tamaño de las carpetas puede no estar al día.</string>
-    <string name="browser_restricted">Esta carpeta está protegida por Android. Se podrá leer con Shizuku en una próxima versión.</string>
+    <string name="browser_restricted">Esta carpeta está protegida por Android. Activa Shizuku en Permisos para poder leerla.</string>
+    <string name="browser_read_only">Zona protegida leída con Shizuku: solo lectura. Navigator no modifica nada en Android/data ni Android/obb.</string>
+    <string name="browser_protected_file">Los archivos de Android/data y Android/obb no se pueden abrir con otras apps.</string>
     <string name="browser_denied">Sin permiso para leer esta carpeta.</string>
     <string name="browser_read_error">No se pudo leer esta carpeta.</string>
     <string name="browser_cannot_open">Ninguna app instalada puede abrir este archivo.</string>
@@ -195,6 +199,17 @@
     <string name="perm_notifications_body">Opcional. Muestra el progreso del escaneo mientras usas otras apps.</string>
     <string name="perm_install_title">Instalar actualizaciones</string>
     <string name="perm_install_body">Opcional. Permite que Navigator instale sus propias versiones nuevas desde GitHub.</string>
+    <string name="perm_shizuku_title">Shizuku</string>
+    <string name="perm_shizuku_body">Opcional. Permite leer Android/data y Android/obb, donde las apps guardan cachés y descargas que suelen contar como «Otros archivos». Solo lectura.</string>
+    <string name="shizuku_not_installed">Shizuku no está instalado.</string>
+    <string name="shizuku_not_running">Shizuku está instalado pero no iniciado. Ábrelo e inícialo con la depuración inalámbrica.</string>
+    <string name="shizuku_unsupported">Tu versión de Shizuku es demasiado antigua. Actualízala.</string>
+    <string name="shizuku_no_permission">Shizuku está activo. Falta autorizar a Navigator.</string>
+    <string name="shizuku_denied">Denegaste el permiso. Autoriza a Navigator desde Shizuku, en «Apps autorizadas».</string>
+    <string name="shizuku_connecting">Conectando con Shizuku…</string>
+    <string name="shizuku_ready">Conectado (%1$s). Las zonas protegidas se incluirán en el próximo escaneo.</string>
+    <string name="shizuku_download">Descargar Shizuku</string>
+    <string name="shizuku_open">Abrir Shizuku</string>
     <string name="perm_granted">Concedido</string>
     <string name="perm_pending">Pendiente</string>
 

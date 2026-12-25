@@ -7,6 +7,7 @@ import com.luizk.navigator.core.scan.ScanResult
 import com.luizk.navigator.data.PermissionState
 import com.luizk.navigator.data.ScanState
 import com.luizk.navigator.data.StorageInfo
+import com.luizk.navigator.shizuku.ShizukuStatus
 import com.luizk.navigator.update.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     val lastResult: StateFlow<ScanResult?> = container.scan.lastResult
     val updateState: StateFlow<UpdateState> = container.updates.state
     val stale: StateFlow<Boolean> = container.scan.stale
+    val shizuku: StateFlow<ShizukuStatus> = container.shizuku.status
 
     private val _storage = MutableStateFlow<StorageInfo?>(null)
     val storage: StateFlow<StorageInfo?> = _storage.asStateFlow()

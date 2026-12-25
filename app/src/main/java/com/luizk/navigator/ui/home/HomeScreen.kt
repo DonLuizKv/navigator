@@ -44,6 +44,7 @@ import com.luizk.navigator.data.ScanState
 import com.luizk.navigator.data.StorageInfo
 import com.luizk.navigator.data.StoragePaths
 import com.luizk.navigator.service.ScanService
+import com.luizk.navigator.shizuku.ShizukuStatus
 import com.luizk.navigator.ui.components.CompassLogo
 import com.luizk.navigator.ui.components.PrimaryButton
 import com.luizk.navigator.ui.components.SectionCard
@@ -71,6 +72,7 @@ fun HomeScreen(
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val update by viewModel.updateState.collectAsStateWithLifecycle()
     val stale by viewModel.stale.collectAsStateWithLifecycle()
+    val shizuku by viewModel.shizuku.collectAsStateWithLifecycle()
 
     LifecycleResumeEffect(scanState is ScanState.Done) {
         viewModel.refresh()
@@ -167,7 +169,7 @@ fun HomeScreen(
 
             val result = lastResult
             if (result != null && storage != null) {
-                CoverageCard(result, storage!!)
+                CoverageCard(result, storage!!, shizukuReady = shizuku == ShizukuStatus.READY, onOpenPermissions = onOpenPermissions)
             }
 
             if (permissions.allFiles) {
@@ -291,7 +293,7 @@ private fun ScanCard(
 }
 
 @Composable
-private fun CoverageCard(result: ScanResult, storage: StorageInfo) {
+private fun CoverageCard(result: ScanResult, storage: StorageInfo, shizukuReady: Boolean, onOpenPermissions: () -> Unit) {
     SectionCard {
         Text(stringResource(R.string.home_coverage_title), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
@@ -313,6 +315,16 @@ private fun CoverageCard(result: ScanResult, storage: StorageInfo) {
         }
         restricted.forEach {
             IssueRow(stringResource(R.string.home_restricted_zone, it.path.removePrefix(StoragePaths.primaryRoot + "/")))
+        }
+        if (restricted.isNotEmpty()) {
+            Text(
+                stringResource(if (shizukuReady) R.string.home_restricted_rescan else R.string.home_restricted_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = secondary,
+            )
+            if (!shizukuReady) {
+                TextButton(onClick = onOpenPermissions) { Text(stringResource(R.string.action_review_permissions)) }
+            }
         }
         if (denied > 0) IssueRow(pluralStringResource(R.plurals.home_denied_count, denied, denied))
         if (errors > 0) IssueRow(pluralStringResource(R.plurals.home_error_count, errors, errors))
