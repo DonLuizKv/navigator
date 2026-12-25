@@ -4,6 +4,7 @@ package com.luizk.navigator.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +65,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenBrowser: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenInsights: () -> Unit,
 ) {
     val context = LocalContext.current
     val scanState by viewModel.scanState.collectAsStateWithLifecycle()
@@ -151,6 +153,7 @@ fun HomeScreen(
                 onScan = { ScanService.start(context) },
                 onCancel = viewModel::cancelScan,
                 onOpenResults = onOpenResults,
+                onOpenInsights = onOpenInsights,
                 stale = stale,
             )
 
@@ -207,6 +210,7 @@ private fun ScanCard(
     onScan: () -> Unit,
     onCancel: () -> Unit,
     onOpenResults: () -> Unit,
+    onOpenInsights: () -> Unit,
     stale: Boolean,
 ) {
     SectionCard {
@@ -274,8 +278,12 @@ private fun ScanCard(
                         Text(stringResource(R.string.browser_sizes_stale), style = MaterialTheme.typography.bodySmall, color = secondary)
                     }
                     Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         PrimaryButton(stringResource(R.string.action_view_results), onOpenResults)
+                        OutlinedButton(onClick = onOpenInsights) { Text(stringResource(R.string.action_insights)) }
                         OutlinedButton(onClick = onScan, enabled = canScan) {
                             Text(stringResource(R.string.action_rescan))
                         }

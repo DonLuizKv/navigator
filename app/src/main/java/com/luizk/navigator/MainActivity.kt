@@ -25,6 +25,8 @@ import com.luizk.navigator.ui.browser.BrowserScreen
 import com.luizk.navigator.ui.browser.BrowserViewModel
 import com.luizk.navigator.ui.home.HomeScreen
 import com.luizk.navigator.ui.home.HomeViewModel
+import com.luizk.navigator.ui.insights.InsightsScreen
+import com.luizk.navigator.ui.insights.InsightsViewModel
 import com.luizk.navigator.ui.permissions.PermissionsScreen
 import com.luizk.navigator.ui.results.ResultsScreen
 import com.luizk.navigator.ui.results.ResultsViewModel
@@ -43,6 +45,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsRoute
 @Serializable data class BrowserRoute(val path: String? = null)
 @Serializable data object TrashRoute
+@Serializable data object InsightsRoute
 
 class MainActivity : ComponentActivity() {
 
@@ -91,6 +94,15 @@ private fun NavigatorNavHost(container: AppContainer) {
                 onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                 onOpenBrowser = { nav.navigate(BrowserRoute()) },
                 onOpenTrash = { nav.navigate(TrashRoute) { launchSingleTop = true } },
+                onOpenInsights = { nav.navigate(InsightsRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<InsightsRoute> {
+            InsightsScreen(
+                viewModel = viewModel { InsightsViewModel(container) },
+                onBack = { nav.popBackStack() },
+                onOpenFolder = { path -> nav.navigate(BrowserRoute(path)) },
+                onOpenPermissions = { nav.navigate(PermissionsRoute) { launchSingleTop = true } },
             )
         }
         composable<TrashRoute> {

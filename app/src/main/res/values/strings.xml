@@ -140,6 +140,82 @@
         <item quantity="other">%1$d elementos en la papelera</item>
     </plurals>
 
+    <!-- Análisis -->
+    <string name="action_insights">Análisis</string>
+    <string name="insights_title">Análisis</string>
+    <string name="tab_summary">Resumen</string>
+    <string name="tab_large">Grandes</string>
+    <string name="tab_duplicates">Duplicados</string>
+    <string name="tab_apps">Apps</string>
+    <string name="insights_no_scan">Haz un escaneo completo desde Inicio para ver el análisis.</string>
+    <string name="insights_trash_failed">%1$d no se pudieron mover a la papelera.</string>
+    <string name="insights_breakdown">¿En qué se usa el espacio?</string>
+    <string name="insights_breakdown_needs_usage">Para desglosar apps y sistema hace falta el acceso al uso. Sin él solo se muestra lo escaneado.</string>
+    <string name="insights_breakdown_unavailable">Android no devolvió las cifras de almacenamiento.</string>
+    <string name="insights_used">%1$s usados</string>
+    <string name="insights_seg_scanned">Archivos escaneados</string>
+    <string name="insights_seg_apps">Apps: código y datos privados</string>
+    <string name="insights_seg_not_scanned">Almacenamiento compartido sin leer</string>
+    <string name="insights_seg_system">Sistema y reservas</string>
+    <string name="insights_not_available">no cuadra</string>
+    <string name="insights_cache_total">De las apps, %1$s son caché que cada app puede regenerar.</string>
+    <string name="insights_breakdown_source">Cifras de Android (StorageStatsManager), sin solapar lo escaneado. «no cuadra» significa que las cifras del sistema no permiten calcular ese segmento, así que no se muestra.</string>
+    <string name="insights_categories">Por categoría</string>
+    <string name="insights_categories_note">Clasificado por extensión y ubicación. Toca una categoría para ver qué la ocupa.</string>
+    <string name="insights_other_folders">Carpetas con más «otros»</string>
+    <string name="insights_largest_in_category">Archivos más grandes</string>
+    <plurals name="insights_large_note">
+        <item quantity="one">El archivo que más ocupa. Tócalo para abrir su carpeta en el explorador.</item>
+        <item quantity="many">Los %1$d archivos que más ocupan. Toca uno para abrir su carpeta en el explorador.</item>
+        <item quantity="other">Los %1$d archivos que más ocupan. Toca uno para abrir su carpeta en el explorador.</item>
+    </plurals>
+    <string name="cat_images">Imágenes</string>
+    <string name="cat_videos">Vídeos</string>
+    <string name="cat_audio">Audio</string>
+    <string name="cat_documents">Documentos</string>
+    <string name="cat_archives">Comprimidos</string>
+    <string name="cat_apks">Instaladores (APK)</string>
+    <string name="cat_app_data">Datos de apps (Android/data y obb)</string>
+    <string name="cat_thumbnails">Miniaturas</string>
+    <string name="cat_trash">Papeleras</string>
+    <string name="cat_other">Otros</string>
+    <string name="cat_hint_media">Archivos reconocidos por su extensión.</string>
+    <string name="cat_hint_archives">Archivos comprimidos; a menudo son descargas que ya se extrajeron.</string>
+    <string name="cat_hint_apks">Instaladores que ya no hacen falta una vez instalada la app.</string>
+    <string name="cat_hint_app_data">Cachés, descargas y datos de juegos. Solo lectura en Navigator: para liberar caché usa la pestaña Apps.</string>
+    <string name="cat_hint_thumbnails">Miniaturas de la galería; el sistema las vuelve a crear si las borras.</string>
+    <string name="cat_hint_trash">La papelera de Navigator y las carpetas .Trash de otras apps (como Mis archivos o la Galería de Samsung).</string>
+    <string name="cat_hint_other">Archivos sin extensión conocida. Suele ser lo que el explorador de Samsung llama «Otros archivos». Abajo, las carpetas que más aportan.</string>
+    <string name="dup_intro">Compara archivos del mismo tamaño: primero el principio y el final, y después el contenido completo con SHA-256. No incluye Android/data, Android/obb ni la papelera. Tú eliges qué copias quitar.</string>
+    <string name="dup_min_size">Tamaño mínimo</string>
+    <string name="dup_find">Buscar duplicados</string>
+    <string name="dup_find_again">Buscar de nuevo</string>
+    <string name="dup_stage_size">Agrupando por tamaño…</string>
+    <string name="dup_stage_partial">Huella rápida: %1$d de %2$d</string>
+    <string name="dup_stage_full">Comparando contenido: %1$d de %2$d</string>
+    <string name="dup_none">No hay duplicados con ese tamaño mínimo.</string>
+    <plurals name="dup_summary">
+        <item quantity="one">%1$d grupo · %2$s recuperables</item>
+        <item quantity="many">%1$d grupos · %2$s recuperables</item>
+        <item quantity="other">%1$d grupos · %2$s recuperables</item>
+    </plurals>
+    <string name="dup_choose_note">Marca las copias que quieras quitar. Siempre debe quedar al menos una por grupo.</string>
+    <string name="dup_keep_one">Marcaste todas las copias de un grupo. Deja al menos una.</string>
+    <string name="dup_trash_selected">Mover %1$d a la papelera (%2$s)</string>
+    <plurals name="dup_unreadable">
+        <item quantity="one">%1$d archivo no se pudo leer y se omitió.</item>
+        <item quantity="many">%1$d archivos no se pudieron leer y se omitieron.</item>
+        <item quantity="other">%1$d archivos no se pudieron leer y se omitieron.</item>
+    </plurals>
+    <plurals name="dup_group_header">
+        <item quantity="one">%1$d copia de %2$s</item>
+        <item quantity="many">%1$d copias de %2$s</item>
+        <item quantity="other">%1$d copias de %2$s</item>
+    </plurals>
+    <string name="apps_note">Apps instaladas: %1$s en total, %2$s de caché. Toca una app para abrir su información del sistema; en Almacenamiento puedes borrar su caché.</string>
+    <string name="apps_detail">App %1$s · datos %2$s · caché %3$s</string>
+    <string name="apps_system">App del sistema</string>
+
     <!-- Papelera -->
     <string name="action_trash">Papelera</string>
     <string name="trash_title">Papelera</string>

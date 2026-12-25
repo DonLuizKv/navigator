@@ -17,7 +17,7 @@ y se actualiza sola desde ahí.
 | 2 | Navegador: abrir, buscar, ordenar, selección múltiple, mover, renombrar; avisos en carpetas de apps | ✅ |
 | 3 | Borrado seguro: confirmación con rutas y tamaño, papelera con restauración y vaciado | ✅ |
 | 4 | Shizuku (UserService, solo lectura) para Android/data y Android/obb | ✅ |
-| 5 | Categorías, archivos grandes, duplicados y desglose del espacio no inspeccionado | Pendiente |
+| 5 | Análisis: categorías, archivos grandes, duplicados (tamaño + SHA-256), apps y desglose del espacio | ✅ |
 
 ## Estructura
 
@@ -85,7 +85,7 @@ y su SHA-256. Si la compilación falla, deja `version.properties` como estaba.
 2. Ábrelo y permite que el navegador o «Mis archivos» instale apps desconocidas.
    También puedes instalarlo desde el PC: `adb install navigator-vX.Y.Z.apk`.
 3. En Navigator, abre **Revisar permisos** y concede **Acceso a todos los archivos**.
-4. Opcional: **Acceso al uso** (fase 5). Como la app no viene de Play Store, Android puede
+4. Opcional: **Acceso al uso**, para el desglose de apps y sistema en Análisis. Como la app no viene de Play Store, Android puede
    bloquear el interruptor. Abre *Información de la app → ⋮ → Permitir ajustes
    restringidos* y vuelve a intentarlo.
 5. Opcional: **Instalar actualizaciones**, para que Navigator instale sus versiones nuevas.
