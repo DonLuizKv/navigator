@@ -76,6 +76,22 @@ class RemoteAccessTest {
     }
 
     @Test
+    fun politicaDeEscritura() {
+        assertTrue(RemotePathPolicy.canDelete("$root/Android/data/com.app/cache"))
+        assertTrue(RemotePathPolicy.canDelete("$root/Android/obb/com.juego"))
+        assertFalse(RemotePathPolicy.canDelete("$root/Android/data"))
+        assertFalse(RemotePathPolicy.canDelete("$root/Android/data/"))
+        assertFalse(RemotePathPolicy.canDelete("$root/DCIM/foto.jpg"))
+        assertFalse(RemotePathPolicy.canDelete("$root/.navigator_trash/1-a/item/x"))
+        assertFalse(RemotePathPolicy.canDelete("$root/Android/data/com.app/../../../DCIM"))
+        assertTrue(RemotePathPolicy.canMove("$root/.navigator_trash/1-a/item/cache"))
+        assertTrue(RemotePathPolicy.canMove("$root/Android/data/com.app/cache"))
+        assertFalse(RemotePathPolicy.canMove("$root/.navigator_trash"))
+        assertFalse(RemotePathPolicy.canMove("$root/.navigator_trash/1-a"))
+        assertFalse(RemotePathPolicy.canMove("$root/Download/x"))
+    }
+
+    @Test
     fun zonasProtegidas() {
         val zones = ProtectedZones { root }
         assertTrue(zones.isZoneRoot("$root/Android/data"))

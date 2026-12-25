@@ -14,6 +14,9 @@ import com.luizk.navigator.core.analysis.FileRef
 import com.luizk.navigator.core.analysis.SpaceBreakdown
 import com.luizk.navigator.core.fs.EntryType
 import com.luizk.navigator.core.fs.OpFailure
+import com.luizk.navigator.core.fs.OpFailureReason
+import com.luizk.navigator.core.analysis.FolderRef
+import com.luizk.navigator.shizuku.ShizukuStatus
 import com.luizk.navigator.core.scan.ScanNode
 import com.luizk.navigator.data.AppUsage
 import com.luizk.navigator.data.StoragePaths
@@ -47,7 +50,14 @@ sealed interface AppsUi {
     data class Loaded(val apps: List<AppUsage>) : AppsUi
 }
 
+/** Limpieza de cachés de apps (Android/data/<paquete>/cache). Nada viene marcado. */
+sealed interface CacheDialog {
+    data class Pick(val selection: Set<String> = emptySet()) : CacheDialog
+    data class Confirm(val caches: List<FolderRef>, val permanent: Boolean) : CacheDialog
+}
+
 sealed interface InsightsMessage {
+    data class Deleted(val count: Int) : InsightsMessage
     data class Trashed(val count: Int) : InsightsMessage
     data class Failed(val failures: List<OpFailure>) : InsightsMessage
 }
@@ -63,6 +73,11 @@ data class InsightsUiState(
     val confirmTrash: List<FileRef>? = null,
     val apps: AppsUi = AppsUi.NotLoaded,
     val stale: Boolean = false,
+    /** Shizuku conectado: se puede limpiar en Android/data. */
+    val zoneWritable: Boolean = false,
+    val appLabels: Map<String, String> = emptyMap(),
+    val cacheDialog: CacheDialog? = null,
+    val cacheBusy: Boolean = false,
 )
 
 class InsightsViewModel(private val container: AppContainer) : ViewModel() {
@@ -90,6 +105,13 @@ class InsightsViewModel(private val container: AppContainer) : ViewModel() {
         }
         viewModelScope.launch {
             container.scan.stale.collect { stale -> _state.update { it.copy(stale = stale) } }
+        }
+        viewModelScope.launch {
+            container.shizuku.status.collect { s -> _state.update { it.copy(zoneWritable = s == ShizukuStatus.READY) } }
+        }
+        viewModelScope.launch {
+            val labels = withContext(Dispatchers.IO) { runCatching { container.installedApps.labels() }.getOrDefault(emptyMap()) }
+            _state.update { it.copy(appLabels = labels) }
         }
     }
 
@@ -217,6 +239,65 @@ class InsightsViewModel(private val container: AppContainer) : ViewModel() {
                 s.copy(duplicates = d.copy(result = d.result.copy(groups = groups), selection = d.selection - moved))
             }
             _messages.send(if (r.failures.isEmpty()) InsightsMessage.Trashed(r.trashed.size) else InsightsMessage.Failed(r.failures))
+        }
+    }
+
+    // ---------- cachés de apps ----------
+
+    fun openCacheCleaner() {
+        if (!_state.value.zoneWritable) return
+        _state.update { it.copy(cacheDialog = CacheDialog.Pick()) }
+    }
+
+    fun toggleCache(path: String) = _state.update { s ->
+        val d = s.cacheDialog as? CacheDialog.Pick ?: return@update s
+        s.copy(cacheDialog = d.copy(selection = if (path in d.selection) d.selection - path else d.selection + path))
+    }
+
+    fun selectAllCaches() = _state.update { s ->
+        val d = s.cacheDialog as? CacheDialog.Pick ?: return@update s
+        s.copy(cacheDialog = d.copy(selection = s.analysis?.appCaches.orEmpty().map { it.path }.toSet()))
+    }
+
+    fun reviewCaches() {
+        val s = _state.value
+        val d = s.cacheDialog as? CacheDialog.Pick ?: return
+        val chosen = s.analysis?.appCaches.orEmpty().filter { it.path in d.selection }
+        if (chosen.isNotEmpty()) _state.update { it.copy(cacheDialog = CacheDialog.Confirm(chosen, permanent = false)) }
+    }
+
+    fun dismissCacheDialog() = _state.update { it.copy(cacheDialog = null) }
+
+    fun confirmCaches() {
+        val d = _state.value.cacheDialog as? CacheDialog.Confirm ?: return
+        _state.update { it.copy(cacheDialog = null, cacheBusy = true) }
+        viewModelScope.launch {
+            val paths = d.caches.map { it.path }
+            val done: Set<String>
+            var crossVolume: List<FolderRef> = emptyList()
+            if (d.permanent) {
+                val r = withContext(Dispatchers.IO) { container.deleteInZones(paths) }
+                done = r.done.map { it.first }.toSet()
+                _messages.send(if (r.allOk) InsightsMessage.Deleted(done.size) else InsightsMessage.Failed(r.failures))
+            } else {
+                val r = withContext(Dispatchers.IO) { container.trash.moveToTrash(paths) }
+                done = r.trashed.mapNotNull { it.originalPath }.toSet()
+                val cross = r.failures.filter { it.reason == OpFailureReason.CROSS_VOLUME }.map { it.path }.toSet()
+                crossVolume = d.caches.filter { it.path in cross }
+                val other = r.failures.filterNot { it.path in cross }
+                when {
+                    other.isNotEmpty() -> _messages.send(InsightsMessage.Failed(other))
+                    done.isNotEmpty() -> _messages.send(InsightsMessage.Trashed(done.size))
+                }
+            }
+            if (done.isNotEmpty()) container.scan.markStale()
+            _state.update { s ->
+                s.copy(
+                    cacheBusy = false,
+                    analysis = s.analysis?.copy(appCaches = s.analysis.appCaches.filterNot { it.path in done }),
+                    cacheDialog = if (crossVolume.isNotEmpty()) CacheDialog.Confirm(crossVolume, permanent = true) else null,
+                )
+            }
         }
     }
 }

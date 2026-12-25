@@ -2,6 +2,7 @@ package com.luizk.navigator.core.analysis
 
 import com.luizk.navigator.core.fs.EntryType
 import com.luizk.navigator.core.scan.ScanNode
+import com.luizk.navigator.core.scan.findDescendant
 import java.util.PriorityQueue
 
 enum class Category {
@@ -38,6 +39,8 @@ data class AnalysisResult(
     /** Carpetas que más aportan a [Category.OTHER], agrupando por la carpeta que contiene cada archivo. */
     val otherFolders: List<FolderRef>,
     val totalBytes: Long,
+    /** Carpetas Android/data/<paquete>/cache, de mayor a menor. Vacío si no se escaneó Android/data. */
+    val appCaches: List<FolderRef> = emptyList(),
 )
 
 object Categorizer {
@@ -118,7 +121,13 @@ object Analyzer {
             .sortedByDescending { it.value[0] }
             .take(topFolders)
             .map { FolderRef(it.key, it.value[0], it.value[1]) }
-        return AnalysisResult(categories, largest.sortedDescending(), folders, bytes.sum())
+        val caches = root.findDescendant("$base/Android/data")?.children.orEmpty()
+            .filter { it.isDirectory && it.problem == null }
+            .mapNotNull { pkg -> pkg.children.firstOrNull { it.isDirectory && it.name == "cache" && it.problem == null } }
+            .filter { it.allocated > 0 }
+            .sortedByDescending { it.allocated }
+            .map { FolderRef(it.path.replace('\\', '/'), it.allocated, it.fileCount) }
+        return AnalysisResult(categories, largest.sortedDescending(), folders, bytes.sum(), caches)
     }
 }
 

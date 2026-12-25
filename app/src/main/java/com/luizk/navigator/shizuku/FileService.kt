@@ -7,6 +7,10 @@ import androidx.annotation.Keep
 import com.luizk.navigator.core.fs.ListingException
 import com.luizk.navigator.core.fs.ListingFailure
 import com.luizk.navigator.core.fs.LocalFileSystem
+import com.luizk.navigator.core.fs.LocalMover
+import com.luizk.navigator.core.fs.OpFailureReason
+import com.luizk.navigator.core.fs.OpStatus
+import java.nio.file.Paths
 import com.luizk.navigator.core.remote.EntryCodec
 import com.luizk.navigator.core.remote.RemotePathPolicy
 import com.luizk.navigator.data.AndroidLstat
@@ -16,7 +20,7 @@ import kotlin.system.exitProcess
 
 /**
  * UserService de Shizuku. Se ejecuta en un proceso aparte con UID de shell (o root), que sí
- * puede leer Android/data y Android/obb. Solo lista directorios: no escribe ni borra nada.
+ * puede leer Android/data y Android/obb. Lista, y mueve o borra solo donde RemotePathPolicy lo permite.
  */
 class FileService() : IFileService.Stub() {
 
@@ -33,6 +37,15 @@ class FileService() : IFileService.Stub() {
 
     override fun uid(): Int = Os.getuid()
 
+    override fun move(from: String, to: String): Int {
+        if (!RemotePathPolicy.canMove(from) || !RemotePathPolicy.canMove(to)) return OpStatus.encode(OpFailureReason.DENIED)
+        return OpStatus.encode(LocalMover.move(Paths.get(from), Paths.get(to)))
+    }
+
+    override fun deleteTree(path: String): Int {
+        if (!RemotePathPolicy.canDelete(path)) return OpStatus.encode(OpFailureReason.DENIED)
+        return OpStatus.encode(LocalMover.deleteTree(Paths.get(path)))
+    }
     override fun list(path: String, sink: ParcelFileDescriptor) {
         ParcelFileDescriptor.AutoCloseOutputStream(sink).use { raw ->
             val data = DataOutputStream(BufferedOutputStream(raw, 64 * 1024))

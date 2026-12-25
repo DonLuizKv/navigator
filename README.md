@@ -18,6 +18,7 @@ y se actualiza sola desde ahí.
 | 3 | Borrado seguro: confirmación con rutas y tamaño, papelera con restauración y vaciado | ✅ |
 | 4 | Shizuku (UserService, solo lectura) para Android/data y Android/obb | ✅ |
 | 5 | Análisis: categorías, archivos grandes, duplicados (tamaño + SHA-256), apps y desglose del espacio | ✅ |
+| 6 | Rediseño de Inicio (dial de brújula) y limpieza en Android/data y obb con Shizuku | ✅ |
 
 ## Estructura
 
@@ -106,7 +107,10 @@ instalador del sistema.
    Shizuku.
 5. En Shizuku toca **Iniciar**. Tras reiniciar el teléfono hay que volver a iniciarlo.
 6. En Navigator abre **Revisar permisos → Shizuku → Conceder** y acepta el aviso de Shizuku.
-7. Vuelve a escanear: Android/data y Android/obb se incluyen y se pueden explorar en solo lectura.
+7. Vuelve a escanear: Android/data y Android/obb se incluyen. Con Shizuku conectado puedes enviar
+   a la papelera o eliminar ahí (no renombrar ni mover entre carpetas), y limpiar cachés de apps
+   desde Análisis. Si Android no deja llevar algo a la papelera (Android/data vive en otro volumen
+   interno), la app ofrece eliminarlo definitivamente con una segunda confirmación.
 
 Sin Shizuku la app funciona igual; esas dos zonas aparecen como «requiere Shizuku» y su
 espacio queda dentro de lo que el escaneo no cubre.

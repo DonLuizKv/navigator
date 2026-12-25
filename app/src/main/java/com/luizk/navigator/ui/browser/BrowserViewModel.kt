@@ -43,6 +43,7 @@ sealed interface PendingAction {
     data class Rename(val path: String, val newName: String) : PendingAction
     data class Move(val paths: List<String>, val target: String) : PendingAction
     data class Trash(val paths: List<String>) : PendingAction
+    data class Delete(val paths: List<String>) : PendingAction
 }
 
 sealed interface BrowserDialog {
@@ -54,12 +55,17 @@ sealed interface BrowserDialog {
         val paths: List<String>,
         val usage: Usage? = null,
         val protections: List<Protection> = emptyList(),
+        /** Borrado definitivo: Android no permite llevar estos elementos a la papelera. */
+        val permanent: Boolean = false,
+        /** Alguna ruta está en Android/data u obb. */
+        val inZone: Boolean = false,
     ) : BrowserDialog
 }
 
 sealed interface BrowserMessage {
     data class Done(val count: Int) : BrowserMessage
     data class Trashed(val count: Int) : BrowserMessage
+    data class Deleted(val count: Int) : BrowserMessage
     data class Failed(val failures: List<OpFailure>) : BrowserMessage
     data object CannotOpen : BrowserMessage
     data object ProtectedFile : BrowserMessage
@@ -81,6 +87,8 @@ data class BrowserUiState(
     val restricted: Boolean = false,
     /** Android/data u obb: se explora con Shizuku, pero no se modifica. */
     val readOnly: Boolean = false,
+    /** Se puede enviar a la papelera o borrar aquí (fuera de las zonas, o dentro con Shizuku). */
+    val canDelete: Boolean = true,
     val sort: SortOrder = SortOrder(),
     val showHidden: Boolean = true,
     val selection: Set<String> = emptySet(),
@@ -112,6 +120,9 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
     /** Entradas sin filtrar ni ordenar de la carpeta actual. */
     private var raw: List<BrowserItem> = emptyList()
     private var loadJob: Job? = null
+
+    /** Entradas de la última confirmación de borrado, para volver a medirlas si hace falta. */
+    private var pendingEntries: Map<String, FsEntry> = emptyMap()
     private var searchJob: Job? = null
     private val searchQuery = MutableStateFlow("")
 
@@ -159,7 +170,15 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
     private fun load() {
         val path = _state.value.path
         loadJob?.cancel()
-        _state.update { it.copy(loading = true, listingError = null, restricted = false, readOnly = container.isReadOnly(path)) }
+        _state.update {
+            it.copy(
+                loading = true,
+                listingError = null,
+                restricted = false,
+                readOnly = container.isReadOnly(path),
+                canDelete = container.canDeleteIn(path),
+            )
+        }
         loadJob = viewModelScope.launch {
             if (container.isRestricted(path)) {
                 raw = emptyList()
@@ -316,18 +335,25 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
 
     /** Abre la confirmación y mide en segundo plano el tamaño real de lo seleccionado. */
     fun startTrash() {
-        if (_state.value.readOnly) return
-        val selected = _state.value.selectedItems
+        val s = _state.value
+        if (!s.canDelete) return
+        val selected = s.selectedItems.map { it.entry }
         if (selected.isEmpty()) return
-        val paths = selected.map { it.entry.path }
-        _state.update { it.copy(dialog = BrowserDialog.ConfirmTrash(paths)) }
+        confirmFor(selected, permanent = false)
+    }
+
+    private fun confirmFor(selected: List<FsEntry>, permanent: Boolean) {
+        pendingEntries = selected.associateBy { it.path }
+        val paths = selected.map { it.path }
+        val inZone = paths.any(container::isReadOnly)
+        _state.update { it.copy(dialog = BrowserDialog.ConfirmTrash(paths, permanent = permanent, inZone = inZone)) }
         viewModelScope.launch {
             val (usage, protections) = withContext(Dispatchers.IO) {
                 var bytes = 0L
                 var files = 0L
                 var unreadable = 0
-                for (item in selected) {
-                    val u = DiskUsage.measure(container.fileSystem, item.entry)
+                for (entry in selected) {
+                    val u = DiskUsage.measure(container.fileSystem, entry)
                     bytes += u.bytes
                     files += u.files
                     unreadable += u.unreadable
@@ -345,7 +371,7 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
         val dialog = _state.value.dialog as? BrowserDialog.ConfirmTrash ?: return
         if (dialog.usage == null) return
         _state.update { it.copy(dialog = null) }
-        execute(PendingAction.Trash(dialog.paths))
+        execute(if (dialog.permanent) PendingAction.Delete(dialog.paths) else PendingAction.Trash(dialog.paths))
     }
 
     // ---------- confirmaciones ----------
@@ -381,8 +407,17 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
                     is PendingAction.Trash -> container.trash.moveToTrash(action.paths).let { r ->
                         OpResult(r.trashed.map { it.originalPath.orEmpty() to it.id }, r.failures)
                     }
+                    is PendingAction.Delete -> container.deleteInZones(action.paths)
                 }
             }
+            // Android/data y obb pueden vivir en otro volumen interno: ahí la papelera no puede
+            // recibirlos sin copiar. Se ofrece el borrado definitivo, con su propia confirmación.
+            val crossVolume = if (action is PendingAction.Trash) {
+                result.failures.filter { it.reason == OpFailureReason.CROSS_VOLUME && container.isReadOnly(it.path) }
+            } else {
+                emptyList()
+            }
+            val reported = result.copy(failures = result.failures - crossVolume.toSet())
             if (result.done.isNotEmpty()) container.scan.markStale()
             _state.update {
                 it.copy(
@@ -391,13 +426,18 @@ class BrowserViewModel(private val container: AppContainer, startPath: String?) 
                     moving = if (action is PendingAction.Move) null else it.moving,
                 )
             }
-            _messages.send(
-                when {
-                    !result.allOk -> BrowserMessage.Failed(result.failures)
-                    action is PendingAction.Trash -> BrowserMessage.Trashed(result.done.size)
-                    else -> BrowserMessage.Done(result.done.size)
-                },
-            )
+            val message = when {
+                !reported.allOk -> BrowserMessage.Failed(reported.failures)
+                reported.done.isEmpty() -> null
+                action is PendingAction.Trash -> BrowserMessage.Trashed(reported.done.size)
+                action is PendingAction.Delete -> BrowserMessage.Deleted(reported.done.size)
+                else -> BrowserMessage.Done(reported.done.size)
+            }
+            message?.let { _messages.send(it) }
+            if (crossVolume.isNotEmpty()) {
+                val entries = crossVolume.mapNotNull { pendingEntries[it.path] }
+                if (entries.isNotEmpty()) confirmFor(entries, permanent = true)
+            }
             load()
         }
     }

@@ -16,6 +16,18 @@ object RemotePathPolicy {
         if (path.contains('\u0000') || path.contains('\\')) return false
         return path.split('/').none { it == "." || it == ".." }
     }
+
+    private val insideZone = Regex("""^/storage/emulated/\d+/Android/(data|obb)/[^/]+(/.+)?$""", RegexOption.IGNORE_CASE)
+    private val insideTrash = Regex("""^/storage/emulated/\d+/\.navigator_trash/[^/]+/.+$""")
+
+    /**
+     * Escrituras del servicio (mover): solo dentro de Android/data|obb (nunca la raíz de la zona)
+     * o dentro de una entrada de la papelera de Navigator, para enviar y restaurar.
+     */
+    fun canMove(path: String): Boolean = isAllowed(path) && (insideZone.matches(path) || insideTrash.matches(path))
+
+    /** Borrado definitivo del servicio: solo dentro de Android/data|obb, nunca la raíz de la zona. */
+    fun canDelete(path: String): Boolean = isAllowed(path) && insideZone.matches(path)
 }
 
 /** Zonas que Android protege y que solo se leen a través del servicio privilegiado. */

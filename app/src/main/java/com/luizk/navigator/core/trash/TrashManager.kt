@@ -4,7 +4,9 @@ import com.luizk.navigator.core.fs.DiskUsage
 import com.luizk.navigator.core.fs.EntryType
 import com.luizk.navigator.core.fs.FileSystemGateway
 import com.luizk.navigator.core.fs.FsEntry
+import com.luizk.navigator.core.fs.LocalMover
 import com.luizk.navigator.core.fs.Lstat
+import com.luizk.navigator.core.fs.Mover
 import com.luizk.navigator.core.fs.NioLstat
 import com.luizk.navigator.core.fs.OpFailure
 import com.luizk.navigator.core.fs.OpFailureReason
@@ -64,6 +66,8 @@ class TrashManager(
     private val fs: FileSystemGateway,
     private val lstat: Lstat = NioLstat,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Quién mueve cada ruta: local, o el servicio de Shizuku para Android/data y obb. */
+    private val moverFor: (Path) -> Mover = { LocalMover },
 ) {
     private val root: Path = Paths.get(trashRoot).toAbsolutePath().normalize()
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
@@ -107,14 +111,21 @@ class TrashManager(
                 Files.createDirectories(target.parent)
                 // Primero la ficha: si el proceso muere a mitad, el elemento sigue siendo restaurable.
                 Files.write(holder.resolve(INFO_FILE), json.encodeToString(TrashEntry.serializer(), info).toByteArray())
-                Files.move(src, target, LinkOption.NOFOLLOW_LINKS)
-                trashed += info
             } catch (e: IOException) {
-                deleteTree(holder)
+                LocalMover.deleteTree(holder)
                 failures += OpFailure(p, reasonOf(e))
-            } catch (_: SecurityException) {
-                deleteTree(holder)
-                failures += OpFailure(p, OpFailureReason.DENIED)
+                continue
+            }
+            val reason = moverFor(src).move(src, target)
+            when {
+                reason == null -> trashed += info
+                // El servicio pudo mover y morir antes de responder: si el elemento ya está en la
+                // papelera, se conserva como enviado. Nunca se borra lo que ya se movió.
+                Files.exists(target, LinkOption.NOFOLLOW_LINKS) -> trashed += info
+                else -> {
+                    LocalMover.deleteTree(holder)
+                    failures += OpFailure(p, reason)
+                }
             }
         }
         return TrashResult(trashed, failures)
@@ -145,17 +156,13 @@ class TrashManager(
                 continue
             }
             val item = holder.resolve(ITEM_DIR).resolve(entry.name)
-            if (Files.exists(original, LinkOption.NOFOLLOW_LINKS)) {
-                failures += OpFailure(id, OpFailureReason.ALREADY_EXISTS)
-                continue
-            }
-            try {
-                original.parent?.let { Files.createDirectories(it) }
-                Files.move(item, original, LinkOption.NOFOLLOW_LINKS)
-                deleteTree(holder)
-                done += id
-            } catch (e: IOException) {
-                failures += OpFailure(id, reasonOf(e))
+            // El mover comprueba que la ruta original esté libre y nunca sobrescribe.
+            when (val reason = moverFor(original).move(item, original)) {
+                null -> {
+                    LocalMover.deleteTree(holder)
+                    done += id
+                }
+                else -> failures += OpFailure(id, reason)
             }
         }
         return TrashOpResult(done, failures)
@@ -171,11 +178,9 @@ class TrashManager(
                 failures += OpFailure(id, OpFailureReason.NOT_FOUND)
                 continue
             }
-            try {
-                deleteTree(holder, strict = true)
-                done += id
-            } catch (e: IOException) {
-                failures += OpFailure(id, reasonOf(e))
+            when (val reason = LocalMover.deleteTree(holder)) {
+                null -> done += id
+                else -> failures += OpFailure(id, reason)
             }
         }
         return TrashOpResult(done, failures)
@@ -197,9 +202,16 @@ class TrashManager(
         if (!Files.exists(nomedia, LinkOption.NOFOLLOW_LINKS)) Files.createFile(nomedia)
     }
 
-    private fun fsEntry(path: Path): FsEntry {
+    /** Atributos de [path]. Si este proceso no puede leerlo (Android/data), se pide al listado del padre. */
+    private fun fsEntry(path: Path): FsEntry = try {
         val st = lstat.lstat(path)
-        return FsEntry(path.toString(), path.fileName.toString(), st.type, st.size, st.allocated, st.lastModified)
+        FsEntry(path.toString(), path.fileName.toString(), st.type, st.size, st.allocated, st.lastModified)
+    } catch (e: IOException) {
+        val parent = path.parent ?: throw e
+        val name = path.fileName.toString()
+        runCatching { fs.list(parent.toString()) }.getOrNull()?.firstOrNull { it.name == name }
+            ?.copy(path = path.toString())
+            ?: throw e
     }
 
     private fun holderOf(id: String): Path? {
@@ -246,29 +258,5 @@ class TrashManager(
         const val INFO_FILE = "info.json"
         const val ITEM_DIR = "item"
         const val NOMEDIA = ".nomedia"
-
-        /**
-         * Borra un árbol sin seguir enlaces: walkFileTree sin FOLLOW_LINKS entrega los enlaces
-         * (también los de carpeta) como archivos, y se borra el enlace en sí.
-         */
-        fun deleteTree(path: Path, strict: Boolean = false) {
-            if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return
-            try {
-                Files.walkFileTree(path, object : SimpleFileVisitor<Path>() {
-                    override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                        Files.delete(file)
-                        return FileVisitResult.CONTINUE
-                    }
-
-                    override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
-                        if (exc != null) throw exc
-                        Files.delete(dir)
-                        return FileVisitResult.CONTINUE
-                    }
-                })
-            } catch (e: IOException) {
-                if (strict) throw e
-            }
-        }
     }
 }

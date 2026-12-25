@@ -156,4 +156,58 @@ class TrashManagerTest {
         assertEquals(4, r.failures.size)
         assertTrue(f.exists())
     }
+
+    @Test
+    fun siElMoverNoPuedeEntreVolumenesNoQuedaNadaAMedias() = runTest {
+        val f = write("Android/data/com.app/cache/a.bin", 50)
+        val crossVolume = object : com.luizk.navigator.core.fs.Mover {
+            override fun move(src: java.nio.file.Path, dst: java.nio.file.Path) = OpFailureReason.CROSS_VOLUME
+            override fun deleteTree(path: java.nio.file.Path) = null
+        }
+        val zoned = TrashManager(
+            trashRoot = trash.path,
+            storageRoot = storage.path,
+            fs = LocalFileSystem(),
+            clock = { now++ },
+            moverFor = { p -> if (p.toString().contains("Android")) crossVolume else com.luizk.navigator.core.fs.LocalMover },
+        )
+
+        val r = zoned.moveToTrash(listOf(f.path))
+
+        assertEquals(OpFailureReason.CROSS_VOLUME, r.failures.single().reason)
+        assertTrue(f.exists())
+        assertTrue(zoned.list().isEmpty())
+    }
+
+    @Test
+    fun usaElListadoDelPadreSiNoPuedeLeerLosAtributos() = runTest {
+        val f = write("Android/data/com.app/x.bin", 70)
+        val blind = com.luizk.navigator.core.fs.Lstat { throw java.io.IOException("EACCES") }
+        val zoned = TrashManager(trash.path, storage.path, LocalFileSystem(), lstat = blind, clock = { now++ })
+
+        val r = zoned.moveToTrash(listOf(f.path))
+
+        assertTrue(r.failures.isEmpty())
+        assertEquals(70L, r.trashed.single().bytes)
+    }
+
+    @Test
+    fun siElServicioMueveYNoRespondeNoSeBorraNada() = runTest {
+        val f = write("Android/data/com.app/cache/importante.bin", 80)
+        // Mueve de verdad y después informa un error, como un Binder que muere tras el rename.
+        val lostReply = object : com.luizk.navigator.core.fs.Mover {
+            override fun move(src: java.nio.file.Path, dst: java.nio.file.Path): OpFailureReason {
+                com.luizk.navigator.core.fs.LocalMover.move(src, dst)
+                return OpFailureReason.IO_ERROR
+            }
+            override fun deleteTree(path: java.nio.file.Path) = null
+        }
+        val zoned = TrashManager(trash.path, storage.path, LocalFileSystem(), clock = { now++ }, moverFor = { lostReply })
+
+        val r = zoned.moveToTrash(listOf(f.path))
+
+        assertTrue(r.failures.isEmpty())
+        val entry = zoned.list().single()
+        assertEquals(80L, File(trash.path, "${entry.id}/item/importante.bin").length())
+    }
 }

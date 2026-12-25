@@ -75,6 +75,7 @@ fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
                         when (m.failures.first().reason) {
                             com.luizk.navigator.core.fs.OpFailureReason.ALREADY_EXISTS -> R.string.trash_reason_occupied
                             com.luizk.navigator.core.fs.OpFailureReason.NOT_FOUND -> R.string.trash_reason_no_origin
+                            com.luizk.navigator.core.fs.OpFailureReason.DENIED -> R.string.trash_reason_denied
                             else -> R.string.reason_io
                         },
                     ),

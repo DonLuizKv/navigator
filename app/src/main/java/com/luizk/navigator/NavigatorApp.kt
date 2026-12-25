@@ -5,6 +5,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import com.luizk.navigator.core.fs.FileOperations
+import com.luizk.navigator.core.fs.LocalMover
+import com.luizk.navigator.core.fs.Mover
+import com.luizk.navigator.core.fs.OpFailure
+import com.luizk.navigator.core.fs.OpFailureReason
+import com.luizk.navigator.core.fs.OpResult
+import com.luizk.navigator.core.fs.UnavailableMover
+import java.nio.file.Path
+import java.nio.file.Paths
 import com.luizk.navigator.core.fs.LocalFileSystem
 import com.luizk.navigator.core.fs.PathProtection
 import com.luizk.navigator.core.remote.ProtectedZones
@@ -41,8 +49,26 @@ class AppContainer(context: Context) {
     /** Android/data y Android/obb no se pueden leer sin Shizuku: se marcan, no se cuentan como 0. */
     fun isRestricted(path: String): Boolean = zones.isZoneRoot(path) && shizuku.gateway() == null
 
-    /** Dentro de Android/data u obb: se puede leer con Shizuku, pero Navigator no modifica nada ahí. */
+    /** Dentro de Android/data u obb: ahí no se renombra ni se mueve entre carpetas. */
     fun isReadOnly(path: String): Boolean = zones.isInside(path)
+
+    /** Se puede enviar a la papelera o borrar en [path]: fuera de las zonas, o dentro con Shizuku. */
+    fun canDeleteIn(path: String): Boolean = !zones.isInside(path) || shizuku.mover() != null
+
+    private fun moverFor(path: Path): Mover =
+        if (zones.isInside(path.toString())) shizuku.mover() ?: UnavailableMover else LocalMover
+
+    /** Borrado definitivo en Android/data u obb, a través de Shizuku. Solo tras confirmación. */
+    fun deleteInZones(paths: List<String>): OpResult {
+        val done = ArrayList<Pair<String, String>>()
+        val failures = ArrayList<OpFailure>()
+        for (p in paths) {
+            val reason = if (zones.isInside(p)) moverFor(Paths.get(p)).deleteTree(Paths.get(p)) else OpFailureReason.DENIED
+            if (reason == null) done += p to p else failures += OpFailure(p, reason)
+        }
+        return OpResult(done, failures)
+    }
+
     val fileOps = FileOperations()
     val installedApps = InstalledAppsResolver(context)
     val protection = PathProtection(StoragePaths.primaryRoot, installedApps::labels)
@@ -53,6 +79,7 @@ class AppContainer(context: Context) {
         storageRoot = StoragePaths.primaryRoot,
         fs = fileSystem,
         lstat = AndroidLstat,
+        moverFor = ::moverFor,
     )
     val scan = ScanRepository(
         scope = appScope,

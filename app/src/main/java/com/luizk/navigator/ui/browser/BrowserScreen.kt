@@ -104,6 +104,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, onBack: () -> Unit) {
                     )
                 }
                 is BrowserMessage.Trashed -> resources.getQuantityString(R.plurals.browser_trashed, message.count, message.count)
+                is BrowserMessage.Deleted -> resources.getQuantityString(R.plurals.trash_deleted, message.count, message.count)
                 BrowserMessage.CannotOpen -> resources.getString(R.string.browser_cannot_open)
                 BrowserMessage.ProtectedFile -> resources.getString(R.string.browser_protected_file)
             }
@@ -302,6 +303,8 @@ private fun SelectionBar(state: BrowserUiState, viewModel: BrowserViewModel) {
                 IconButton(onClick = viewModel::startMove) {
                     Icon(painterResource(R.drawable.ic_drive_file_move), stringResource(R.string.browser_move))
                 }
+            }
+            if (state.canDelete) {
                 IconButton(onClick = viewModel::startTrash) {
                     Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.browser_trash))
                 }
@@ -368,6 +371,7 @@ private fun MoveBar(count: Int, onCancel: () -> Unit, onMoveHere: () -> Unit, en
 @Composable
 private fun SizeNotice(state: BrowserUiState) {
     val text = when {
+        state.readOnly && state.search == null && state.canDelete -> stringResource(R.string.browser_zone_writable)
         state.readOnly && state.search == null -> stringResource(R.string.browser_read_only)
         state.search != null || state.restricted || state.listingError != null -> null
         state.scanStale -> stringResource(R.string.browser_sizes_stale)
@@ -583,8 +587,18 @@ private fun ConfirmTrashDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-        title = { Text(pluralStringResource(R.plurals.trash_confirm_title, dialog.paths.size, dialog.paths.size)) },
+        icon = {
+            Icon(painterResource(if (dialog.permanent) R.drawable.ic_delete_forever else R.drawable.ic_delete), contentDescription = null)
+        },
+        title = {
+            Text(
+                pluralStringResource(
+                    if (dialog.permanent) R.plurals.trash_delete_title else R.plurals.trash_confirm_title,
+                    dialog.paths.size,
+                    dialog.paths.size,
+                ),
+            )
+        },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
@@ -623,18 +637,31 @@ private fun ConfirmTrashDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                if (dialog.inZone) {
+                    item {
+                        Text(
+                            stringResource(R.string.zone_delete_warning),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
                 item {
                     Text(
-                        stringResource(R.string.trash_confirm_body),
+                        stringResource(if (dialog.permanent) R.string.zone_permanent_body else R.string.trash_confirm_body),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (dialog.permanent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = dialog.usage != null) {
-                Text(stringResource(R.string.trash_confirm_action))
+                if (dialog.permanent) {
+                    Text(stringResource(R.string.trash_delete_forever), color = MaterialTheme.colorScheme.error)
+                } else {
+                    Text(stringResource(R.string.trash_confirm_action))
+                }
             }
         },
         dismissButton = {

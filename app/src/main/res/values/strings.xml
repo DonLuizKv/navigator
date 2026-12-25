@@ -25,7 +25,6 @@
     <!-- Inicio -->
     <string name="home_storage_title">Almacenamiento interno</string>
     <string name="home_storage_used">%1$s usados de %2$s</string>
-    <string name="home_storage_free">%1$s libres</string>
     <string name="home_permission_missing_title">Falta el acceso a todos los archivos</string>
     <string name="home_permission_missing_body">Sin este permiso Navigator no puede leer el almacenamiento.</string>
     <string name="home_scan_title">Escaneo</string>
@@ -55,6 +54,25 @@
         <item quantity="other">%1$d carpetas con error de lectura</item>
     </plurals>
     <string name="home_update_available">Hay una versión nueva: %1$s</string>
+
+    <!-- Inicio rediseñado -->
+    <string name="hero_used">usado</string>
+    <string name="hero_of">%1$s de %2$s</string>
+    <string name="legend_scanned">Escaneado</string>
+    <string name="legend_uncovered">Sin cubrir</string>
+    <string name="legend_used">Usado</string>
+    <string name="legend_free">Libre</string>
+    <string name="tile_browse_sub">Carpetas, búsqueda y orden</string>
+    <string name="tile_insights_sub">Categorías, cachés y duplicados</string>
+    <string name="tile_insights_needs_scan">Escanea primero</string>
+    <string name="tile_trash_sub">Ocupa %1$s</string>
+    <string name="tile_trash_empty">Restaurar o vaciar</string>
+    <string name="tile_perm_files">Falta el acceso a archivos</string>
+    <string name="tile_perm_shizuku">Shizuku sin conectar</string>
+    <string name="tile_perm_usage">Falta el acceso al uso</string>
+    <string name="tile_perm_ok">Todo listo</string>
+    <string name="home_scan_running_title">Buscando qué ocupa espacio…</string>
+    <string name="home_scan_never">Aún no hay escaneo</string>
 
     <!-- Resultados -->
     <string name="results_root">Almacenamiento</string>
@@ -100,6 +118,9 @@
     <string name="browser_sizes_stale">Hubo cambios desde el último escaneo; el tamaño de las carpetas puede no estar al día.</string>
     <string name="browser_restricted">Esta carpeta está protegida por Android. Activa Shizuku en Permisos para poder leerla.</string>
     <string name="browser_read_only">Zona protegida leída con Shizuku: solo lectura. Navigator no modifica nada en Android/data ni Android/obb.</string>
+    <string name="browser_zone_writable">Zona protegida, con Shizuku. Puedes enviar a la papelera o eliminar; no se puede renombrar ni mover entre carpetas.</string>
+    <string name="zone_delete_warning">Son datos de apps. Las carpetas cache se regeneran solas; borrar el resto puede hacer que la app pierda descargas, progreso o la sesión.</string>
+    <string name="zone_permanent_body">Android guarda Android/data y Android/obb en un volumen interno distinto, así que estos elementos no pueden ir a la papelera sin copiarlos. Se eliminarán para siempre.</string>
     <string name="browser_protected_file">Los archivos de Android/data y Android/obb no se pueden abrir con otras apps.</string>
     <string name="browser_denied">Sin permiso para leer esta carpeta.</string>
     <string name="browser_read_error">No se pudo leer esta carpeta.</string>
@@ -212,6 +233,27 @@
         <item quantity="many">%1$d copias de %2$s</item>
         <item quantity="other">%1$d copias de %2$s</item>
     </plurals>
+    <string name="cache_card_title">Cachés de apps</string>
+    <plurals name="cache_card_value">
+        <item quantity="one">%2$s en %1$d app</item>
+        <item quantity="many">%2$s en %1$d apps</item>
+        <item quantity="other">%2$s en %1$d apps</item>
+    </plurals>
+    <string name="cache_card_body">Archivos temporales en Android/data/&lt;app&gt;/cache. Suelen ser buena parte de lo que Samsung llama «Otros archivos», y cada app los vuelve a crear si los necesita.</string>
+    <string name="cache_card_action">Revisar y limpiar</string>
+    <string name="cache_card_needs_shizuku">Conecta Shizuku para poder limpiarlas.</string>
+    <string name="cache_card_rescan">Vuelve a escanear con Shizuku conectado para encontrar las cachés de las apps.</string>
+    <string name="cache_pick_title">Elige qué cachés limpiar</string>
+    <string name="cache_pick_none">Nada viene marcado: elige las apps.</string>
+    <string name="cache_select_all">Seleccionar todo</string>
+    <string name="cache_continue">Continuar</string>
+    <plurals name="cache_confirm_title">
+        <item quantity="one">¿Limpiar la caché de %1$d app?</item>
+        <item quantity="many">¿Limpiar la caché de %1$d apps?</item>
+        <item quantity="other">¿Limpiar la caché de %1$d apps?</item>
+    </plurals>
+    <string name="cache_confirm_trash">Se moverán a la papelera de Navigator: podrás restaurarlas. El espacio se libera al vaciarla.</string>
+    <string name="cache_confirm_action">Mover a la papelera</string>
     <string name="apps_note">Apps instaladas: %1$s en total, %2$s de caché. Toca una app para abrir su información del sistema; en Almacenamiento puedes borrar su caché.</string>
     <string name="apps_detail">App %1$s · datos %2$s · caché %3$s</string>
     <string name="apps_system">App del sistema</string>
@@ -235,6 +277,7 @@
     <string name="trash_confirm_action">Mover a la papelera</string>
     <string name="trash_failed">%1$d no se pudieron completar: %2$s</string>
     <string name="trash_reason_occupied">la ruta original ya está ocupada (no se sobrescribe)</string>
+    <string name="trash_reason_denied">sin permiso; si venía de Android/data u obb, conecta Shizuku</string>
     <string name="trash_reason_no_origin">no se conoce la ruta original</string>
     <plurals name="trash_confirm_title">
         <item quantity="one">¿Mover %1$d elemento a la papelera?</item>

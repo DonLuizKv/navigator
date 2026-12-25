@@ -72,6 +72,20 @@ class AnalysisTest {
         assertEquals(20_500L, r.totalBytes)
     }
 
+    @Test
+    fun listaLasCachesDeApps() = runTest {
+        val root = tmp.newFolder("raiz")
+        root.write("Android/data/com.a/cache/x.bin", 4_000)
+        root.write("Android/data/com.a/files/keep.bin", 9_000)
+        root.write("Android/data/com.b/cache/y.bin", 6_000)
+        root.write("Android/data/com.c/files/z.bin", 1_000)
+
+        val r = Analyzer.analyze(Scanner(LocalFileSystem()).scan(root.path).root)
+
+        assertEquals(listOf("com.b", "com.a"), r.appCaches.map { File(it.path).parentFile!!.name })
+        assertEquals(listOf(6_000L, 4_000L), r.appCaches.map { it.bytes })
+    }
+
     // ---------- duplicados ----------
 
     private fun ref(f: File) = FileRef(f.path, f.length(), f.length(), 0)

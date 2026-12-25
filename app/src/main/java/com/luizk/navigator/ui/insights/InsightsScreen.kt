@@ -97,6 +97,7 @@ fun InsightsScreen(
             snackbar.showSnackbar(
                 when (m) {
                     is InsightsMessage.Trashed -> resources.getQuantityString(R.plurals.browser_trashed, m.count, m.count)
+                    is InsightsMessage.Deleted -> resources.getQuantityString(R.plurals.trash_deleted, m.count, m.count)
                     is InsightsMessage.Failed -> resources.getString(R.string.insights_trash_failed, m.failures.size)
                 },
             )
@@ -143,11 +144,17 @@ fun InsightsScreen(
                 tab == 3 -> AppsTab(state.apps, onOpenPermissions)
                 !state.hasScan -> Note(stringResource(R.string.insights_no_scan))
                 state.analyzing || state.analysis == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                tab == 0 -> SummaryTab(state, onOpenFolder, onOpenPermissions)
+                tab == 0 -> SummaryTab(state, viewModel, onOpenFolder, onOpenPermissions)
                 tab == 1 -> LargeTab(state.analysis!!.largest, onOpenFolder)
                 else -> DuplicatesTab(state.duplicates, viewModel, onOpenFolder)
             }
         }
+    }
+
+    when (val d = state.cacheDialog) {
+        is CacheDialog.Pick -> CachePickDialog(state, d, viewModel)
+        is CacheDialog.Confirm -> CacheConfirmDialog(d, state.appLabels, viewModel::confirmCaches, viewModel::dismissCacheDialog)
+        null -> Unit
     }
 
     state.confirmTrash?.let { files ->
@@ -158,7 +165,7 @@ fun InsightsScreen(
 // ---------- resumen ----------
 
 @Composable
-private fun SummaryTab(state: InsightsUiState, onOpenFolder: (String) -> Unit, onOpenPermissions: () -> Unit) {
+private fun SummaryTab(state: InsightsUiState, viewModel: InsightsViewModel, onOpenFolder: (String) -> Unit, onOpenPermissions: () -> Unit) {
     val analysis = state.analysis ?: return
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(
@@ -166,6 +173,7 @@ private fun SummaryTab(state: InsightsUiState, onOpenFolder: (String) -> Unit, o
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item { CacheCard(state, onClean = viewModel::openCacheCleaner, onOpenPermissions = onOpenPermissions) }
         item { BreakdownCard(state.breakdown, state.usageAccess, onOpenPermissions) }
         item {
             Text(stringResource(R.string.insights_categories), style = MaterialTheme.typography.titleLarge)
@@ -321,6 +329,161 @@ private fun PathRow(path: String, size: String, onClick: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Text(size, style = MaterialTheme.typography.labelLarge)
     }
+}
+
+// ---------- cachés ----------
+
+@Composable
+private fun CacheCard(state: InsightsUiState, onClean: () -> Unit, onOpenPermissions: () -> Unit) {
+    val caches = state.analysis?.appCaches.orEmpty()
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        color = MaterialTheme.navColors.accentSolid,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painterResource(R.drawable.ic_cleaning_services),
+                    contentDescription = null,
+                    tint = MaterialTheme.navColors.onAccentSolid,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(R.string.cache_card_title).uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.navColors.onAccentSolid,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            val onCard = MaterialTheme.navColors.onAccentSolid
+            if (caches.isNotEmpty()) {
+                Text(
+                    pluralStringResource(R.plurals.cache_card_value, caches.size, caches.size, formatBytes(caches.sumOf { it.bytes })),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = onCard,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.cache_card_body), style = MaterialTheme.typography.bodySmall, color = onCard)
+            Spacer(Modifier.height(12.dp))
+            when {
+                !state.zoneWritable -> {
+                    Text(stringResource(R.string.cache_card_needs_shizuku), style = MaterialTheme.typography.bodyMedium, color = onCard)
+                    TextButton(onClick = onOpenPermissions) { Text(stringResource(R.string.action_review_permissions), color = onCard) }
+                }
+                caches.isEmpty() -> Text(stringResource(R.string.cache_card_rescan), style = MaterialTheme.typography.bodyMedium, color = onCard)
+                else -> androidx.compose.material3.Button(
+                    onClick = onClean,
+                    enabled = !state.cacheBusy,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.navColors.onAccentSolid,
+                        contentColor = MaterialTheme.navColors.accentSolid,
+                    ),
+                ) { Text(stringResource(R.string.cache_card_action)) }
+            }
+        }
+    }
+}
+
+private fun cacheLabel(path: String, labels: Map<String, String>): String {
+    val pkg = path.removeSuffix("/cache").substringAfterLast('/')
+    return labels[pkg] ?: pkg
+}
+
+@Composable
+private fun CachePickDialog(state: InsightsUiState, d: CacheDialog.Pick, viewModel: InsightsViewModel) {
+    val caches = state.analysis?.appCaches.orEmpty()
+    AlertDialog(
+        onDismissRequest = viewModel::dismissCacheDialog,
+        icon = { Icon(painterResource(R.drawable.ic_cleaning_services), contentDescription = null) },
+        title = { Text(stringResource(R.string.cache_pick_title)) },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (d.selection.isEmpty()) {
+                            stringResource(R.string.cache_pick_none)
+                        } else {
+                            formatBytes(caches.filter { it.path in d.selection }.sumOf { it.bytes })
+                        },
+                        style = MaterialTheme.figures,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = viewModel::selectAllCaches) { Text(stringResource(R.string.cache_select_all)) }
+                }
+                LazyColumn {
+                    items(caches, key = { it.path }) { c ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.toggleCache(c.path) }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = c.path in d.selection, onCheckedChange = { viewModel.toggleCache(c.path) })
+                            Text(
+                                cacheLabel(c.path, state.appLabels),
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(formatBytes(c.bytes), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = viewModel::reviewCaches, enabled = d.selection.isNotEmpty()) {
+                Text(stringResource(R.string.cache_continue))
+            }
+        },
+        dismissButton = { TextButton(onClick = viewModel::dismissCacheDialog) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun CacheConfirmDialog(d: CacheDialog.Confirm, labels: Map<String, String>, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(painterResource(if (d.permanent) R.drawable.ic_delete_forever else R.drawable.ic_delete), contentDescription = null) },
+        title = { Text(pluralStringResource(R.plurals.cache_confirm_title, d.caches.size, d.caches.size)) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    Text(
+                        stringResource(R.string.trash_total, formatBytes(d.caches.sumOf { it.bytes }), formatCount(d.caches.sumOf { it.files })),
+                        style = MaterialTheme.figures,
+                    )
+                }
+                items(d.caches, key = { it.path }) { c ->
+                    Column {
+                        Text(cacheLabel(c.path, labels), style = MaterialTheme.typography.bodyMedium)
+                        Text(displayPath(c.path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
+                    }
+                }
+                item {
+                    Text(
+                        stringResource(if (d.permanent) R.string.zone_permanent_body else R.string.cache_confirm_trash),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (d.permanent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                if (d.permanent) {
+                    Text(stringResource(R.string.trash_delete_forever), color = MaterialTheme.colorScheme.error)
+                } else {
+                    Text(stringResource(R.string.cache_confirm_action))
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 // ---------- grandes ----------

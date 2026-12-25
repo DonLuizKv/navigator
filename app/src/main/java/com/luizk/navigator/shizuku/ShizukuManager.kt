@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.IBinder
 import com.luizk.navigator.BuildConfig
 import com.luizk.navigator.core.fs.FileSystemGateway
+import com.luizk.navigator.core.fs.Mover
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -118,6 +119,9 @@ class ShizukuManager(private val context: Context) {
 
     /** Listado remoto si el servicio está conectado. */
     fun gateway(): FileSystemGateway? = service?.let { RemoteFileSystem(it) }
+
+    /** Mover y borrar en las zonas protegidas si el servicio está conectado. */
+    fun mover(): Mover? = service?.let { RemoteMover(it) }
 
     fun launchIntent(): Intent? = context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
 
