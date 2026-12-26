@@ -31,9 +31,8 @@ Navigator/
 │     ├─ service/            Servicio en primer plano del escaneo
 │     ├─ update/             Actualización desde GitHub Releases
 │     └─ ui/                 Pantallas Compose y temas Noche / Papel
-├─ scripts/release.mjs       Publicación de versiones
-├─ version.properties        Versión actual (la modifica el script)
-└─ package.json              `pnpm release …`
+├─ CHANGELOG.md              Cambios por versión (lo crea Versioner en el primer release)
+└─ version.properties        Versión actual (la modifica Versioner)
 ```
 
 ## Requisitos para compilar
@@ -64,21 +63,31 @@ desinstalar la app para instalar la siguiente versión.
 
 ## Publicar una versión
 
-Requiere Node 20+, pnpm y GitHub CLI con sesión iniciada (`gh auth login`).
+Las versiones se publican con **Versioner**, la herramienta de publicación común a los
+proyectos móviles (carpeta `Versioner/`, junto a `Navigator/`; configuración en
+`Versioner/projects/navigator.yaml`). Requiere Dart 3.14+, Versioner instalado y GitHub CLI
+con sesión iniciada (`gh auth login`).
 
 ```powershell
-pnpm release patch                 # 0.1.0 → 0.1.1
-pnpm release minor                 # 0.1.1 → 0.2.0
-pnpm release major                 # 0.2.0 → 1.0.0
-pnpm release 1.4.0                 # versión exacta
-pnpm release patch --notes-file cambios.md   # notas propias en vez del log de commits
-pnpm release patch --dry-run       # compila y muestra las notas sin publicar nada
+versioner release navigator patch            # 0.1.0 → 0.1.1
+versioner release navigator minor            # 0.1.1 → 0.2.0
+versioner release navigator major            # 0.2.0 → 1.0.0
+versioner release navigator 1.4.0            # versión exacta
+versioner release navigator patch --notes-file cambios.md   # notas propias
+versioner release navigator patch --dry-run  # compila y muestra las notas sin publicar nada
 ```
 
-El script comprueba que estés en `main` sin cambios pendientes y al día con `origin`,
-sube `VERSION_NAME` y `VERSION_CODE`, ejecuta las pruebas, compila el APK firmado,
-hace commit y tag anotado `vX.Y.Z`, los empuja y crea el release con el APK adjunto
-y su SHA-256. Si la compilación falla, deja `version.properties` como estaba.
+Dentro de `Navigator/` se puede omitir el nombre: `versioner release patch`.
+
+Versioner comprueba que estés en `main` sin cambios pendientes y al día con `origin`,
+que exista la llave de firma, sube `VERSION_NAME` y `VERSION_CODE`, ejecuta las pruebas,
+compila el APK firmado, hace commit `chore(release): X.Y.Z` y tag anotado `vX.Y.Z`, los
+empuja, crea el release con el APK adjunto y su SHA-256 y después borra el APK local.
+Si la compilación falla, deja los archivos como estaban.
+
+Las notas salen de `--notes-file`, de la sección `## [X.Y.Z]` de `CHANGELOG.md` si la
+escribiste antes, o de los commits *Conventional Commits* (`feat:`, `fix:`…) desde la
+última etiqueta. Los commits con otro formato no entran en las notas.
 
 ## Instalar en el teléfono
 
